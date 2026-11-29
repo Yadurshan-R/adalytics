@@ -2,14 +2,6 @@
 
 Every test in `internal/market`, file by file. Run them with `go test ./internal/market/` from `backend/`. They use a fake Koios server, so they need no internet and no API token. The functions they check are in [MARKET_FUNCTIONS.md](MARKET_FUNCTIONS.md) and [SUPPLY_AND_CANDLES_FUNCTIONS.md](SUPPLY_AND_CANDLES_FUNCTIONS.md).
 
-## `internal/market/holders_test.go`
-
-| Function | What it does |
-|---|---|
-| `holdersFake` | A pretend Koios that only answers asset_summary, slowly, noting how many requests run at once, and timing out (504) the first few counts of the chosen tokens. |
-| `TestCountHolders` | A full count runs HoldersWorkers at a time; the failed tokens are handed back, and the retry counts them one at a time (HoldersRetryWorkers) and fills them in. |
-| `TestHoldersUnknownAfterFailures` | A token Koios keeps timing out on is asked once per try (no retries at once), shows "…" until it failed HoldersGiveUp times in a row, then shows as unknown; one count that works brings its number back, with the time it was counted. |
-
 ## `internal/market/calendar_test.go`
 
 | Function | What it does |

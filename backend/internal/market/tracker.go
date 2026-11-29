@@ -8,7 +8,7 @@
 //	backfill.go  older history, loaded in the background
 //	update.go    the check for new swaps every minute
 //	pools.go     turning transactions into pool states, prices and trades
-//	details.go   supply, logos, links and holder counts
+//	details.go   supply, logos and links
 //	progress.go  loading progress for the loading screen
 //	format.go    small number and text helpers
 package market
@@ -48,32 +48,25 @@ const MinTradeADA = 1
 // the ADA/USD rate used for USD prices, so they come from Koios like the rest.
 var USDM = koios.Asset{PolicyID: "c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad", AssetName: "0014df105553444d"}
 
-// HoldersEvery is how often holder counts are refreshed. Koios takes up to a
-// minute or more per token to count them, so this runs in the background.
-const HoldersEvery = 6 * time.Hour
-
 // tokenState is everything the Tracker keeps in memory for one token.
 type tokenState struct {
-	token        Token
-	slug         string // unique id for page addresses
-	lp           koios.Asset
-	poolRef      string          // current pool UTxO "tx_hash#index"; empty until found
-	address      string          // address the pool lives at
-	lastHeight   int             // block height of the newest pool state we read
-	history      []poolState     // every pool state in the kept history, oldest first
-	refs         map[string]bool // pool UTxOs already in history, so none is added twice
-	points       []Point         // one per pool state, oldest first (built from history)
-	trades       []Trade         // swaps with amounts, oldest first (built from history)
-	readFrom     int             // when the pool is spent but its swap not read yet: block to read from
-	supply       *big.Int        // total supply in the smallest unit, from asset_info
-	reserved     *big.Int        // part of supply in its protocol's reserve, not given out (reserves.go)
-	logo         []byte          // PNG from the token registry
-	holders      int             // from asset_summary, loaded in the background
-	holdersFails int             // holder counts that failed in a row (see HoldersGiveUp)
-	holdersAt    time.Time       // when holders was counted; zero until then
-	mint         *mintPolicy     // the minting policy from script_info; nil until read
-	info         Quote           // fingerprint, created, description and website from asset_info
-	quote        Quote
+	token      Token
+	slug       string // unique id for page addresses
+	lp         koios.Asset
+	poolRef    string          // current pool UTxO "tx_hash#index"; empty until found
+	address    string          // address the pool lives at
+	lastHeight int             // block height of the newest pool state we read
+	history    []poolState     // every pool state in the kept history, oldest first
+	refs       map[string]bool // pool UTxOs already in history, so none is added twice
+	points     []Point         // one per pool state, oldest first (built from history)
+	trades     []Trade         // swaps with amounts, oldest first (built from history)
+	readFrom   int             // when the pool is spent but its swap not read yet: block to read from
+	supply     *big.Int        // total supply in the smallest unit, from asset_info
+	reserved   *big.Int        // part of supply in its protocol's reserve, not given out (reserves.go)
+	logo       []byte          // PNG from the token registry
+	mint       *mintPolicy     // the minting policy from script_info; nil until read
+	info       Quote           // fingerprint, created, description and website from asset_info
+	quote      Quote
 }
 
 // poolState is a pool right after one transaction.
@@ -177,10 +170,8 @@ func assignSlugs(states []*tokenState) {
 }
 
 // Run loads history now, then checks for new swaps every interval, until ctx ends.
-// Holder counts are loaded separately in the background.
 func (t *Tracker) Run(ctx context.Context) {
 	t.refresh(ctx)
-	go t.holdersLoop(ctx)
 	go t.backfillLoop(ctx)
 	tick := time.NewTicker(t.interval)
 	defer tick.Stop()

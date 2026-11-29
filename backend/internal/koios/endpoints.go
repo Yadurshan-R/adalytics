@@ -136,22 +136,6 @@ func (c *Client) ScriptInfos(ctx context.Context, hashes []string) ([]ScriptInfo
 	return out, err
 }
 
-// AssetSummary asks Koios how many wallets hold a token. It uses the slow
-// HTTP client, because Koios can take minutes to count big tokens.
-func (c *Client) AssetSummary(ctx context.Context, asset Asset) (AssetSummary, error) {
-	q := url.Values{}
-	q.Set("_asset_policy", asset.PolicyID)
-	q.Set("_asset_name", asset.AssetName)
-	var out []AssetSummary
-	if err := c.do(ctx, c.slow, http.MethodGet, "/asset_summary?"+q.Encode(), nil, &out); err != nil {
-		return AssetSummary{}, err
-	}
-	if len(out) == 0 {
-		return AssetSummary{}, errors.New("Koios returned no summary")
-	}
-	return out[0], nil
-}
-
 // TxContracts returns only the scripts each transaction ran, with their
 // redeemers (plutus_contracts): a separate request from TxInfo, used only for
 // the few transactions that need it, because scripts make a reply much larger.

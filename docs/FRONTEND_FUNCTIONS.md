@@ -50,7 +50,6 @@ Every function in the Vue website except the chart (see [CHART_FUNCTIONS.md](CHA
 | `formatCompact` | ₳3.71T, ₳3.35M, ₳309.9K, ₳812, like CoinGecko's stats column. |
 | `formatDateTime` | "Oct 5, 2026, 13:20:00 GMT+5:30" for chart tooltips. |
 | `formatAmount` | 76.72B, 21.0M, 940K: token amounts without the ₳ sign. |
-| `holdersText` / `holdersTip` | A token's holders and their tooltip: 64.4K, "…" while being counted, or "—" when Koios could not count them ("Too many holders for Koios to count right now"). The tooltip says exactly what is counted (staked wallets plus addresses without a stake key, contracts such as the token's own pool included) and when ("counted 2 hours ago"; refreshed every 6 hours). Used by the list and the token page. |
 | `short` | Shortens a long id for the info box: the first 8 and last 6 characters. |
 | `host` | Shows only the website's name, e.g. https://www.snek.com/x → snek.com. |
 | `createdDate` | Shows a date like Apr 24, 2023. |
@@ -126,8 +125,8 @@ Every function in the Vue website except the chart (see [CHART_FUNCTIONS.md](CHA
 |---|---|
 | `periodOf` | A token's trading over one period (5m, 1h, 4h or 24h): change, volume, buys and sells. |
 | `PERIODS` | The change columns in the table: 1h, 4h and 24h (5m is left out; it was mostly empty). |
-| `COLUMNS` | Every sortable column of the list and the value it sorts by; Vol is for 24 hours (the Txns column was removed; each wallet's number of trades is in Top Traders). A value not known (yet) is null, not 0: holders still being counted or that Koios could not count, and FDV without a known supply. |
-| `sortRows` | Sorts the rows by a column, either way. Unknown values go last whichever way (unknown is not zero: HOSKY has many holders); equal values (often quiet tokens) keep the bigger pool first. |
+| `COLUMNS` | Every sortable column of the list and the value it sorts by; Vol is for 24 hours (the Txns column was removed; each wallet's number of trades is in Top Traders). A value not known is null, not 0: FDV without a known supply. |
+| `sortRows` | Sorts the rows by a column, either way. Unknown values go last whichever way (unknown is not zero); equal values (often quiet tokens) keep the bigger pool first. |
 | `signedPct` | Shows a change like +3.65% or −0.64%. |
 | `changeTone` | Colours a % change: green when it shows a +, red otherwise, so 0.00% is red, like Birdeye and CoinMarketCap. Used by the list, the activity box and the token panel. |
 
@@ -158,7 +157,6 @@ Every function in the Vue website except the chart (see [CHART_FUNCTIONS.md](CHA
 | `sortedBy` | Which way the rows are in order of a column (1 up, -1 down, 0 not that column), for the ▲▼ arrows. |
 | `title` | A column's heading; Vol names its period (24h). |
 | `hidden` | Hides a column on a phone: only price, volume and the 24h change stay. |
-| (Holders) | How many wallets hold the token (holdersText): 64.4K with the exact number on hover, "…" while it is still being counted after a restart, "—" when Koios could not count them in its last 5 tries. |
 | `faded` | True for numbers whose history is not fully loaded yet. |
 | `cell` / `tone` | Write one number in its column's style, and colour a change green or red (changeTone): an hour with no trade shows 0.00% in red. |
 | `quiet` / `divider` / `lastTrade` | A token with no trade in 24 hours (found by search) shows "Last trade 3 days ago" instead of its changes ("3d" on a phone), below a "Not traded in the last 24 hours" line in Top Volume order. Only once all 24 hours are loaded: before that, a token that traded earlier today would wrongly show as not traded. |

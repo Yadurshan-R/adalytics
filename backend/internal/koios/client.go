@@ -35,7 +35,6 @@ type Client struct {
 	baseURL string
 	token   string
 	http    *http.Client
-	slow    *http.Client // for queries Koios takes minutes to answer
 	limit   *limiter
 	workers int // requests at the same time for long lists (see SetWorkers)
 	count   atomic.Int64
@@ -67,7 +66,6 @@ func New(baseURL, token string) *Client {
 		// Koios sometimes needs a little over a minute for the big Minswap
 		// queries; waiting 2 minutes keeps that answer instead of retrying.
 		http: &http.Client{Timeout: 2 * time.Minute},
-		slow: &http.Client{Timeout: 3 * time.Minute},
 		// Free tier allows 100 requests per 10 seconds; keep a margin.
 		limit:   &limiter{max: 90, window: 10 * time.Second},
 		workers: DefaultWorkers,
@@ -89,9 +87,6 @@ func (c *Client) report(call Call) {
 
 // do sends a request and decodes the JSON answer into out. It waits for the
 // rate limiter and retries when Koios is busy (429), slow or briefly down (5xx).
-// Slow queries (hc is c.slow, e.g. holder counts) are not retried at once:
-// Koios took minutes before giving up and would most likely give up again, so
-// the caller tries them later instead (see market/holders.go).
 func (c *Client) do(ctx context.Context, hc *http.Client, method, path string, body any, out any) error {
 	var payload []byte
 	if body != nil {
@@ -109,9 +104,6 @@ func (c *Client) do(ctx context.Context, hc *http.Client, method, path string, b
 	}
 
 	backoff := []time.Duration{2 * time.Second, 5 * time.Second, 15 * time.Second}
-	if hc == c.slow {
-		backoff = nil
-	}
 	var lastErr error
 	for attempt := 0; attempt <= len(backoff); attempt++ {
 		if attempt > 0 {
@@ -173,7 +165,7 @@ func (c *Client) do(ctx context.Context, hc *http.Client, method, path string, b
 			continue
 		case resp.StatusCode == http.StatusGatewayTimeout:
 			// Koios's gateway gave up on the query; say after how long, since
-			// that varies (about two minutes for holder counts).
+			// that varies.
 			lastErr = fmt.Errorf("Koios gave up on the query after %s (504)", time.Since(sent).Round(time.Second))
 			continue
 		case resp.StatusCode >= 500:

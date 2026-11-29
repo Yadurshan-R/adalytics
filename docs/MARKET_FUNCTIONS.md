@@ -33,15 +33,6 @@ Every function in `internal/market`, the package that reads the Minswap pools an
 | `weekStart` / `monthStart` | The Monday 00:00 UTC of t's week, and the 1st 00:00 UTC of its month. |
 | `candleStarts` | Where each candle starts between from and to: the first whole step at or after from (a multiple of the size, or the first Monday or 1st for 1W and 1M), so a first candle that began before the history, and would miss part of its time, is left out. The last candle is the running one. |
 
-## `internal/market/holders.go`
-
-| Function | What it does |
-|---|---|
-| `holdersLoop` | Waits for the first load, counts every listed token's holders, then counts them all again every HoldersEvery (6 hours), until ctx ends. Tokens whose count failed are tried again in between, one at a time (HoldersRetryWorkers), after growing waits (HoldersRetryWaits: a minute twice, then 5 and 15 minutes, then every hour). Each wait starts when the previous round is done; the first starts when the full count of every token is done. How long Koios takes varies with how busy it is (HOSKY: 26 seconds once, timed out later the same day), so a heavy token gets a few quick chances, then the waits grow because each try costs Koios minutes of work. One at a time because heavy counts running together share Koios's effort and time out together. |
-| `loadHolders` | Counts the holders of every token in the current list, busiest first, and returns the tokens whose count failed. |
-| `countHolders` | Counts the holders of the given tokens, a given number at a time (HoldersWorkers, 5, in a full count; HoldersRetryWorkers, 1, for retries): wallets with a stake key plus addresses without one (contracts included, such as the token's own pool), from one slow asset_summary request per token, noting when (holders_at in the API, shown as "counted 2 hours ago"). Each token keeps how many counts in a row failed; from HoldersGiveUp (5) on, its holders show as unknown ("—") until a count works. Returns the tokens whose count failed. |
-| `stateByID` | Finds a token by its page id and returns it with its ticker. |
-
 ## `internal/market/policy.go`
 
 | Function | What it does |
@@ -141,7 +132,7 @@ Minswap does not swap each order on its own: a batcher swaps several people's or
 | `NewTracker` | Prepares a Tracker for the given tokens. Nothing is loaded until Run is called. |
 | `SetHistoryDays` | Sets how many days of history are loaded and kept (1 to 30). Call it before Run. |
 | `assignSlugs` | Gives each token a short unique id, normally its ticker in lower case; tokens sharing a ticker get part of their policy ID added. |
-| `Run` | Loads history now, then checks for new swaps every interval, until ctx ends. Holder counts are loaded separately in the background. |
+| `Run` | Loads history now, then checks for new swaps every interval, until ctx ends. |
 | `refresh` | Runs once a minute: the first time it does the first load, and after that it loads token details and protocol reserves (`loadDetails`) and checks for new swaps. |
 | `tracked` | Returns the tokens whose pool was found and holds at least MinPoolADA: the ones listed and checked every minute. Call with t.mu held. |
 | `sleepCtx` | Waits for d, or returns early with an error when ctx is cancelled. |

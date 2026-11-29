@@ -106,8 +106,6 @@ func (f *fake) serve(w http.ResponseWriter, r *http.Request) {
 	case "/script_info":
 		// SNEK's policy: one key, but only before slot 100 (long past), so locked.
 		w.Write([]byte(`[{"script_hash":"279c909f348e533da5808898f87f9a14bb2c3dfbbacccd631d927a3f","type":"timelock","value":{"type":"all","scripts":[{"type":"sig","keyHash":"aa"},{"type":"before","slot":100}]}}]`))
-	case "/asset_summary":
-		w.Write([]byte(`[{"staked_wallets":38151,"unstaked_addresses":1363}]`))
 	case "/tip":
 		json.NewEncoder(w).Encode([]koios.Tip{{BlockHeight: f.tip, BlockTime: testNow.Unix()}})
 	case "/address_txs":

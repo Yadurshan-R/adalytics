@@ -9,7 +9,7 @@ Adalytics follows every token that Minswap marks as verified and shows its price
 ## Features
 
 **Token list**
-* Every verified token whose Minswap pool holds at least ₳10,000 (about 75 on a normal day), with price in ADA and US dollars, FDV, 24h volume, trades, liquidity, holders and the 1h, 4h and 24h change
+* Every verified token whose Minswap pool holds at least ₳10,000 (about 75 on a normal day), with price in ADA and US dollars, FDV, 24h volume, trades, liquidity and the 1h, 4h and 24h change
 * Top Volume, Gainers and Losers tabs; click any column title to sort by it
 * Search by name, ticker or policy ID (press `/`); refreshes by itself every minute
 
@@ -81,7 +81,7 @@ price in ADA = ADA in the pool / tokens in the pool
 
 **US dollars.** Koios has no USD prices, so Adalytics uses the USDM stablecoin's Minswap pool: if 1 USDM costs ₳3.70, then ₳1 is about $0.27.
 
-**At startup** the backend lists every Minswap transaction of the last 24 hours, reads the newest hour (prices, trades), finds the other tokens' pools and loads supply, logos and details. The list opens then; the rest of the 24 hours, the older history and the holder counts (five tokens at a time) load in the background.
+**At startup** the backend lists every Minswap transaction of the last 24 hours, reads the newest hour (prices, trades), finds the other tokens' pools and loads supply, logos and details. The list opens then; the rest of the 24 hours and the older history load in the background.
 
 **Every minute** it asks Koios which pools were used since the last check and reads only those new trades.
 
@@ -136,7 +136,7 @@ backend/                 Go: reads Koios, works out prices and trades, serves th
   main.go                starts the tracker and the web server
   internal/koios/        the Koios client: requests, retries, rate limit
   internal/minswap/      reads a Minswap V2 pool and its price
-  internal/market/       prices, trades, history, candles, holders, top traders
+  internal/market/       prices, trades, history, candles, top traders
   internal/api/          the JSON API, its log and compression
 frontend/src/            Vue 3: the website
   pages/                 token list, token page, Large Trades, Page not found
@@ -157,8 +157,7 @@ The [code guide](docs/CODE_GUIDE.md) explains how the parts fit together and lis
 ## Current limits
 
 * Prices come from Minswap V2 only. Tokens that mostly trade elsewhere may show lower volume than sites that combine every exchange, such as DexHunter.
-* History is kept in memory, so after every restart it is loaded again from Koios (holder counts too).
-* Koios cuts every request off after two minutes, and counting the holders of a very large token (SNEK, MIN, HOSKY) takes 30 seconds to over two minutes depending on how busy Koios is. Such a token can show "…" for a while; after 5 failed counts in a row it shows "—", and it is still tried every hour.
+* History is kept in memory, so after every restart it is loaded again from Koios.
 * Tokens are ranked by 24 hour volume, because the circulating supply (needed for market cap) is not known for every token.
 * When the amounts in a batch of Minswap orders do not add up for certain, the swap is shown as one trade without a wallet, never with a wrong one.
 * Chart drawings stay in the browser only and are not saved.

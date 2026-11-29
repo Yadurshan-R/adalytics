@@ -35,7 +35,7 @@ Every function in the Go backend except the market package (see [MARKET_FUNCTION
 | `Requests` | The number of requests sent to Koios since start, retries included. |
 | `BytesReceived` | How much data Koios has sent back since start. |
 | `report` | Tells OnResponse about one request and its answer, for the log. |
-| `do` | Sends a request and decodes the JSON answer into out. It waits for the rate limiter and retries when Koios is busy (429), slow or briefly down (5xx), after 2, 5 and 15 seconds. Slow queries (holder counts) are not retried at once: Koios took minutes to give up and would most likely give up again, so the holder counting tries them later. |
+| `do` | Sends a request and decodes the JSON answer into out. It waits for the rate limiter and retries when Koios is busy (429), slow or briefly down (5xx), after 2, 5 and 15 seconds. |
 
 ## `internal/koios/endpoints.go`
 
@@ -48,7 +48,6 @@ Every function in the Go backend except the market package (see [MARKET_FUNCTION
 | `AddressTxs` | Lists every transaction that touched the addresses from a block height on (newest first). Koios returns at most 1000 rows per page, so it pages through; progress, if set, is called after each page. |
 | `AssetInfos` | Returns supply and registry details for several tokens in one request. |
 | `ScriptInfos` | Reads scripts by hash, 25 per call. A token's policy ID is the hash of its minting script, so this tells whether more can be minted. |
-| `AssetSummary` | Asks Koios how many wallets hold a token. It uses the slow HTTP client, because Koios can take minutes to count big tokens. |
 | `TxInfo` | Returns transactions with their inputs and outputs, assets and inline datums. The inputs show which wallets' orders a batch swapped. |
 | `TxContracts` | Returns only the scripts each transaction ran, with their redeemers. A separate, smaller request than TxInfo, made only for the few batches where one wallet placed several orders. |
 

@@ -13,3 +13,6 @@ frontend/dist/
 .idea/
 .DS_Store
 *.log
+
+# Output of the measuring tools in backend/tools
+backend/*.csv

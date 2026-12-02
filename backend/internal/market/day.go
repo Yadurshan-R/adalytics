@@ -15,7 +15,7 @@ const DayChunk = 300
 // newest first, in chunks of DayChunk transactions. After each chunk the
 // site has more of the day: the 4h numbers are complete after a few chunks,
 // the 24h numbers at the end. A chunk that fails is tried again a minute
-// later. end is when the day's history is complete from (25 hours ago);
+// later. end is when the day's history is complete from (DayReadSpan ago);
 // when it is done, the older history (backfill) starts.
 func (t *Tracker) readDay(ctx context.Context, txs []koios.AddressTx, end time.Time) {
 	start, before := time.Now(), t.client.Requests()

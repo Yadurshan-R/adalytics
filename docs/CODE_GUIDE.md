@@ -31,8 +31,8 @@ flowchart LR
 
 ### What happens when the backend starts
 
-1. **First load (about half a minute).** The Tracker lists every Minswap transaction of the last 24 hours, reads the newest hour of them to get pool sizes (which give prices and trades), finds the pools of the other tokens, and loads supply, logos and links. While this runs, the website shows the loading box with live progress (`LoadingProgress.vue`). Then the list opens, and the rest of the 24 hours is read in the background (`day.go`); the 4h and 24h numbers are faded until they are complete. Batches of transactions are read 8 at a time (KOIOS_PARALLEL in .env).
-2. **Background history.** After the first load, older history (up to 30 days) loads in the background, so the 7D and 30D charts become available a few minutes later. The site can be used meanwhile.
+1. **First load (about two minutes: 1 min 46 s measured on 29 Nov 2026).** The Tracker lists every Minswap transaction of the last 24 hours, reads the newest hour of them to get pool sizes (which give prices and trades), finds the pools of the other tokens, and loads supply, logos and links. While this runs, the website shows the loading box with live progress (`LoadingProgress.vue`). Then the list opens, and the rest of the 24 hours is read in the background (`day.go`); the 4h and 24h numbers are faded until they are complete. Batches of transactions are read 8 at a time (KOIOS_PARALLEL in .env).
+2. **Background history.** After the first load, older history (up to 30 days) loads in the background, so the 7D chart becomes available after roughly 15 to 20 minutes and the 30D chart after about an hour (estimated from the 29 Nov 2026 run). The site can be used meanwhile.
 3. **Every minute after that.** The Tracker checks which pools were used since the last check and reads only those new swaps. This costs about 3 Koios requests a minute.
 
 ### Reading the log

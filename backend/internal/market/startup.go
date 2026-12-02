@@ -9,9 +9,9 @@ import (
 )
 
 // loadHistory is the first load, kept short so the site opens within about
-// half a minute:
-//  1. list every Minswap V2 transaction of the last 24 hours (address_txs,
-//     newest first);
+// two minutes (1 min 46 s measured on 29 Nov 2026):
+//  1. list every Minswap V2 transaction of the last 24 hours plus one hour
+//     of margin (DayReadSpan; address_txs, newest first);
 //  2. read the newest hour of them (tx_info): prices, 5m and 1h numbers and
 //     the pool of every token that traded;
 //  3. the current pool of every other token (asset_utxos, 30 per request);
@@ -34,10 +34,10 @@ func (t *Tracker) loadHistory(ctx context.Context) {
 		t.failAll(err)
 		return
 	}
-	from := tip.BlockHeight - blocksIn(25*time.Hour)
+	from := tip.BlockHeight - blocksIn(DayReadSpan)
 	t.setBoot(func(b *bootProgress) { *b = bootProgress{} })
 
-	t.Note("Newest block is %s. Listing every Minswap transaction since block %s (the last 24 hours)…",
+	t.Note("Newest block is %s. Listing every Minswap transaction since block %s (the last 24 hours plus one hour of margin)…",
 		group(float64(tip.BlockHeight)), group(float64(from)))
 	txs, err := t.client.AddressTxs(ctx, []string{PoolAddress}, from, func(rows int) {
 		t.setBoot(func(b *bootProgress) { b.found = rows })
@@ -114,7 +114,7 @@ func (t *Tracker) loadHistory(ctx context.Context) {
 	t.log.Printf("Ready: %d tokens traded in the last hour, %d more found by their pool, %d pools with at least ₳%s are listed (%d Koios requests, %s). Reading the rest of the 24 hours…",
 		traded, len(current), listed, group(MinPoolADA), t.client.Requests()-before, time.Since(start).Round(time.Second))
 	rest := txs[first:]
-	end := time.Unix(tip.BlockTime, 0).Add(-25 * time.Hour)
+	end := time.Unix(tip.BlockTime, 0).Add(-DayReadSpan)
 	t.async(func() { t.readDay(ctx, rest, end) })
 }
 

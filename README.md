@@ -48,7 +48,7 @@ npm test
 npm run dev
 ```
 
-The backend needs about half a minute to load the first data; the site shows a loading box with the progress meanwhile. The last 24 hours are complete a minute or two later, then up to 30 days of history load in the background.
+The backend needs about two minutes to load the first data (1 min 46 s measured on 29 Nov 2026); the site shows a loading box with the progress meanwhile. The last 24 hours are complete about 4 minutes later, then up to 30 days of history load in the background.
 
 **Settings** (`.env`)
 
@@ -93,7 +93,7 @@ It uses the free Koios tier (50,000 requests a day, 100 per 10 seconds) and stay
 
 | | Measured |
 |---|---|
-| First 24 hours | about 62 requests |
+| First 24 hours | about 120 requests (28 to open the list, 91 for the rest of the day; measured 29 Nov 2026) |
 | 30 days of history | loaded once in the background; the log prints the exact count |
 | After that | about 3 requests a minute |
 | Memory | about 25 MB with 24 hours loaded, more as older days load |

@@ -43,7 +43,8 @@ func New(tracker *market.Tracker, log *slog.Logger) *Server {
 
 	// A token page chart: /api/tokens/snek/chart?range=7D for the line, or
 	// /api/tokens/snek/chart?type=candles&size=1h for candles. range is 24H,
-	// 7D or 30D; size is 15m, 1h, 4h or 1D (see candleChart).
+	// 7D or 30D; size is one of 5m, 15m, 30m, 1h, 2h, 4h, 12h, 1D, 1W or 1M
+	// (market.CandleSizes; see candleChart).
 	mux.HandleFunc("GET /api/tokens/{ticker}/chart", func(w http.ResponseWriter, r *http.Request) {
 		if size := r.URL.Query().Get("size"); size != "" && r.URL.Query().Get("type") == "candles" {
 			candleChart(w, tracker, r.PathValue("ticker"), size)

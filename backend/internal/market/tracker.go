@@ -33,6 +33,14 @@ const PoolAddress = "addr1z84q0denmyep98ph3tmzwsmw0j7zau9ljmsqx6a4rvaau66j2c79gy
 // Cardano makes a block about every 20 seconds.
 const secondsPerBlock = 20
 
+// DayReadSpan is how far back the first load reads: the 24 hours the site
+// shows plus one hour of margin. Hours are turned into blocks with
+// secondsPerBlock, which is only an average, so the margin makes sure the
+// full 24 hours are read even when blocks came faster than average. It also
+// gives a pool state from just before the 24 hours, which the 24h price
+// change is measured from.
+const DayReadSpan = 25 * time.Hour
+
 // TopN is how many tokens the list shows, ranked by 24h trading volume.
 const TopN = 93
 

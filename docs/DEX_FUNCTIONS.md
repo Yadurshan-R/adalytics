@@ -130,7 +130,7 @@ Total value locked, the way Minswap's market page shows it: every pool the token
 |---|---|
 | `tvlNow` | The token's TVL now, split by DEX, and its change over 24 hours in percent. |
 | `tvlAt` | The TVL at a given time: each pool as its last state at or before then left it, at the prices then. |
-| `stateAt` | The last pool state at or before a time. |
+| `stateAt` | The pool as it was at a time: its last state at or before then, or, when every state is later, as its first transaction found it (that transaction's input). |
 
 ## Tests
 

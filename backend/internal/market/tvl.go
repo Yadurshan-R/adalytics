@@ -62,13 +62,18 @@ func (s *tokenState) tvlAt(at int64) (float64, map[string]float64) {
 	return total, byDEX
 }
 
-// stateAt is the last pool state at or before unix time at, from a history
-// in chain order; nil if every state is later.
+// stateAt is the pool as it was at unix time at, from a history in chain
+// order: its last state at or before at. When every state is later, the pool
+// did not trade between at and its first state, so it was as that first
+// transaction found it (its input, before). nil if that is not known either.
 func stateAt(history []poolState, at int64) *poolState {
 	for i := len(history) - 1; i >= 0; i-- {
 		if history[i].pool.LastSwap.Unix() <= at {
 			return &history[i]
 		}
+	}
+	if len(history) > 0 && history[0].before != nil {
+		return &poolState{pool: *history[0].before}
 	}
 	return nil
 }

@@ -81,7 +81,8 @@ func (t *Tracker) readPools(ctx context.Context, txs []koios.ListedTx, progress 
 			}
 			found[s] = append(found[s], poolState{
 				pool: s.token.withDecimals(p), height: tx.BlockHeight, order: chainOrder(tx.BlockHeight, tx.TxBlockIndex),
-				fills: fillsFrom(tx, s.token.Asset, p.LPAsset),
+				before: spentPool(tx, o.PaymentAddr.Cred, p.LPAsset, minswap.Parse), // for the TVL 24 hours ago (tvl.go)
+				fills:  fillsFrom(tx, s.token.Asset, p.LPAsset),
 			})
 		}
 	}

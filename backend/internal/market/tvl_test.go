@@ -39,6 +39,13 @@ func TestTVL(t *testing.T) {
 	if change == nil || math.Abs(*change-50) > 1e-9 {
 		t.Errorf("24h change %v, want +50%%", change)
 	}
+	// A pool whose first known transaction is recent counts 24 hours ago as
+	// that transaction found it (₳200 and 400 tokens: 400), not as missing.
+	before := poolAt(200_000000, 400, time.Time{}).pool
+	s.cross[0].history[0].before = &before
+	if _, _, change = s.tvlNow(now); change == nil || math.Abs(*change-(2700.0/2200-1)*100) > 1e-9 {
+		t.Errorf("24h change %v, want %v%%", change, (2700.0/2200-1)*100)
+	}
 	if empty, _ := (&tokenState{}).tvlAt(now.Unix()); empty != 0 {
 		t.Error("a token without pools has a TVL")
 	}

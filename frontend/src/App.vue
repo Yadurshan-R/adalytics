@@ -2,12 +2,13 @@
 import { RouterLink, RouterView } from 'vue-router'
 import NavMenu from './components/NavMenu.vue'
 import ThemeToggle from './components/ThemeToggle.vue'
+import { firstLoading } from './useTokens.js'
 </script>
 
 <template>
   <header class="topbar">
     <div class="container bar">
-      <NavMenu />
+      <NavMenu v-if="!firstLoading" />
       <RouterLink to="/" class="brand">
         <img src="/logo.png" alt="" class="logo" />Adalytics
       </RouterLink>

@@ -6,7 +6,7 @@ The part of `internal/market` that works out a token's supply and decimals, and 
 
 | Function | What it does |
 |---|---|
-| `loadInfo` | Reads total supply, ticker, logo and creation time with asset_info for every tracked token still without them, 5 tokens per request (logos made 25 tokens about 1 MB, which Koios often cut off), several at a time, and each minting policy with script_info. Every batch that arrives is kept; one that fails is asked for again on the next try, with only the tokens still missing. Prices work meanwhile. |
+| `loadInfo` | Reads total supply, ticker, logo and creation time with asset_info for every tracked token still without them, 5 tokens per request (logos made 25 tokens about 1 MB, which Koios often cut off), two at a time (more would share a slow connection and all time out), and each minting policy with script_info. Every batch that arrives is kept; one that fails is asked for again on the next try, with only the tokens still missing. Prices work meanwhile. |
 | `applyInfo` | Keeps one token's asset_info: supply, fingerprint, creation time and, from the token registry, ticker, description, website and logo. |
 | `safeURL` | Keeps a registry website only if it is a plain http(s) link, so a token's metadata cannot put another kind of link on the page. |
 
@@ -25,7 +25,8 @@ Some protocols mint their tokens' whole supply up front and keep what is not giv
 |---|---|
 | `reserveOf` | Returns the protocol whose reserve holds most of a token's supply (any token under its policy except the NFT itself), or nil. The list (`protocolReserves`) has Djed, found through its DjedStableCoinNFT, so it is still found if Djed moves its contract. |
 | `issued` | The supply given out: the on-chain total supply, minus the protocol reserve for the tokens that have one. Nil while that is not known (supply not loaded, reserve not read yet, or nothing of the token found there), so no supply or FDV is shown rather than a wrong one. |
-| `loadDetails` | Runs before the list opens and every minute after: token details until they have loaded once (`loadInfo`), and the reserves (`loadReserves`). |
+| `startDetails` | Runs `loadDetails` in the background, one run at a time, so token logos and supply (large Koios answers that can take minutes on a slow connection) never hold up the list or prices. |
+| `loadDetails` | Runs when the list opens and every interval after (through `startDetails`): token details until they have loaded once (`loadInfo`), and the reserves (`loadReserves`). |
 | `loadReserves` | Reads, at most every 10 minutes (`ReservesEvery`), how much of each tracked token sits in its protocol's reserve. If it fails, the old amounts stay and it is tried again next minute. |
 | `readReserve` | Finds the address holding the protocol's NFT (Koios `asset_nft_address`) and adds up the protocol's tokens at that address (`address_assets`). |
 

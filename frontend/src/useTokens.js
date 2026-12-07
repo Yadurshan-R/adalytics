@@ -56,6 +56,10 @@ function schedule() {
 // while any page using it is open: every 3 seconds during the first load, every
 // 5 seconds while the rest of the 24 hours loads, every 15 seconds while 7D /
 // 30D load, and every minute after that.
+// firstLoading is true while the backend's first load is going on (the
+// loading screen is shown). The header hides its menu meanwhile.
+export const firstLoading = computed(() => Boolean(history.value.loading))
+
 export function useTokens() {
   onMounted(() => {
     users++

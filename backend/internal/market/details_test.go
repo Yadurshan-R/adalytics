@@ -41,3 +41,23 @@ func TestDetailsLoadAgainAfterAFailure(t *testing.T) {
 		t.Errorf("after the next try: ready %v, done %v, logo %d bytes, created %v", tr.infoReady, s.infoDone, len(s.logo), s.info.Created)
 	}
 }
+
+// TestDetailsRunOneAtATime: while a details run is going on (it can take
+// minutes on a slow connection), the next check does not start another; once
+// it ends, the next one can.
+func TestDetailsRunOneAtATime(t *testing.T) {
+	tr := newTracker(t, &fake{t: t})
+	var waiting []func()
+	tr.async = func(f func()) { waiting = append(waiting, f) } // runs held, as if slow
+	ctx := context.Background()
+	tr.startDetails(ctx)
+	tr.startDetails(ctx)
+	if len(waiting) != 1 {
+		t.Fatalf("%d runs started while one was going on, want 1", len(waiting))
+	}
+	waiting[0]()
+	tr.startDetails(ctx)
+	if len(waiting) != 2 {
+		t.Errorf("no new run after the first ended")
+	}
+}

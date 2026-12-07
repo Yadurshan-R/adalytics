@@ -119,6 +119,7 @@ Every test in `internal/market`, file by file. Run them with `go test ./internal
 
 | Function | What it does |
 |---|---|
+| `TestDetailsRunOneAtATime` | While a details run is going on, the next check does not start another; once it ends, the next one can. |
 | `TestDetailsLoadAgainAfterAFailure` | Koios fails the first asset_info request: nothing is kept as loaded, and the next try reads the token's logo and creation time. |
 
 ## `internal/market/fills_test.go`

@@ -15,7 +15,8 @@ import (
 //  2. read the newest hour of them (tx_info): prices, 5m and 1h numbers and
 //     the pool of every token that traded;
 //  3. the current pool of every other token (asset_utxos, 30 per request);
-//  4. supply, logos and links. The list opens here.
+//  4. the list opens; supply, logos and links load in the background
+//     (startDetails), so a slow Koios answer never holds up the list.
 //
 // The rest of the 24 hours is then read in the background, newest first
 // (readDay in day.go), and after it the older history (backfill).
@@ -100,9 +101,8 @@ func (t *Tracker) loadHistory(ctx context.Context) {
 
 	// Supply, logos and details before the list is shown. If this fails the
 	// list is still shown, and it is tried again every minute.
-	t.Note("%d tokens have a pool with at least ₳%s. Loading their supply, logos and links…", listed, group(MinPoolADA))
-	t.loadDetails(ctx) // supply, logos and the protocol reserves
-	t.Note("Done. Opening the token list.")
+	t.Note("%d tokens have a pool with at least ₳%s. Opening the token list; supply, logos and links load in the background.", listed, group(MinPoolADA))
+	t.startDetails(ctx) // supply, logos and the protocol reserves, without holding up the list
 
 	t.mu.Lock()
 	t.loaded = true

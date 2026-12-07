@@ -19,7 +19,7 @@ const infoBatch = 5
 
 // loadInfo reads total supply, ticker, logo and creation time for every
 // tracked token still without them (asset_info, infoBatch tokens per request,
-// several at a time), and each token's minting policy (script_info,
+// two at a time), and each token's minting policy (script_info,
 // policy.go). Every batch that arrives is kept; a batch that fails is asked
 // for again on the next try (every interval), with only the tokens still
 // missing. Prices work meanwhile.
@@ -41,7 +41,8 @@ func (t *Tracker) loadInfo(ctx context.Context) {
 
 	failed := 0
 	batches := (len(missing) + infoBatch - 1) / infoBatch
-	koios.Parallel(ctx, batches, t.client.Workers(), func(i int) error {
+	// Two at a time: on a slow connection, more would share it and all time out.
+	koios.Parallel(ctx, batches, min(2, t.client.Workers()), func(i int) error {
 		part := missing[i*infoBatch : min(i*infoBatch+infoBatch, len(missing))]
 		assets := make([]koios.Asset, len(part))
 		for k, s := range part {

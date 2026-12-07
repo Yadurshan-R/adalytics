@@ -130,7 +130,7 @@ Minswap does not swap each order on its own: a batcher swaps several people's or
 
 | Function | What it does |
 |---|---|
-| `loadHistory` | The first load, kept short so the site opens within about half a minute: 1. list every pool transaction of the last 24 hours (credential_txs over `PoolScripts`, newest first); 2. read the newest hour of them (tx_info): prices, 5m and 1h numbers; 3. the current pool of every other token (asset_utxos, 30 per request); 4. supply, logos and links. The list opens here; the rest of the 24 hours is read in the background (readDay), then the older history (backfill). |
+| `loadHistory` | The first load, kept short so the site opens within about half a minute: 1. list every pool transaction of the last 24 hours (credential_txs over `PoolScripts`, newest first); 2. read the newest hour of them (tx_info): prices, 5m and 1h numbers; 3. the current pool of every other token (asset_utxos, 30 per request); 4. the list opens, while supply, logos and links load in the background (`startDetails`); the rest of the 24 hours is read in the background (readDay), then the older history (backfill). |
 | `findPools` | Asks Koios which UTxOs at the Minswap pool address hold each token's LP token: that UTxO is the token's pool, as it is now. |
 
 ## `internal/market/day.go`

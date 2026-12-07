@@ -24,6 +24,7 @@ import (
 	"log"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"cardano-analytics/internal/koios"
@@ -57,6 +58,7 @@ type Tracker struct {
 	activity    []Activity            // recent messages for the loading page (see activity.go)
 	cross       map[string]*crossPool // token/token pools by LP asset name (crosspools.go)
 	vyfi        vyfiBook              // VyFinance pools, from its API (vyfi.go); its own lock
+	detailsBusy atomic.Bool           // a run of loadDetails is going on (startDetails)
 }
 
 // NewTracker prepares a Tracker for the given tokens. Nothing is loaded until Run is called.
@@ -135,13 +137,13 @@ func (t *Tracker) Run(ctx context.Context) {
 }
 
 // refresh runs once a minute: the first time it does the first load, and after
-// that it loads token details and reserves (loadDetails) and checks for new swaps.
+// that it starts loading token details and reserves (startDetails) and checks for new swaps.
 func (t *Tracker) refresh(ctx context.Context) {
 	if !t.loaded {
 		t.loadHistory(ctx)
 		return
 	}
-	t.loadDetails(ctx) // details until loaded, and the protocol reserves (reserves.go)
+	t.startDetails(ctx) // details until loaded, and the protocol reserves, in the background (reserves.go)
 	t.update(ctx)
 }
 

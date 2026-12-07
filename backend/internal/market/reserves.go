@@ -60,9 +60,22 @@ func (s *tokenState) issued() *big.Int {
 	return new(big.Int).Sub(s.supply, s.reserved)
 }
 
-// loadDetails runs before the list opens and every minute after: token
-// details until they have loaded once (loadInfo), and the reserves
-// (loadReserves).
+// startDetails runs loadDetails in the background (t.async), one run at a
+// time: token logos and supply come from large Koios answers that can take
+// minutes on a slow connection, and must never hold up the list or prices.
+func (t *Tracker) startDetails(ctx context.Context) {
+	if !t.detailsBusy.CompareAndSwap(false, true) {
+		return // the last run is still going
+	}
+	t.async(func() {
+		defer t.detailsBusy.Store(false)
+		t.loadDetails(ctx)
+	})
+}
+
+// loadDetails runs when the list opens and every interval after (through
+// startDetails): token details until they have loaded once (loadInfo), and
+// the reserves (loadReserves).
 func (t *Tracker) loadDetails(ctx context.Context) {
 	if !t.infoReady {
 		t.loadInfo(ctx)

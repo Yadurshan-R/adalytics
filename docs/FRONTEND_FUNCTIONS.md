@@ -33,6 +33,7 @@ Every function in the Vue website except the chart (see [CHART_FUNCTIONS.md](CHA
 | `load` | Fetches /api/tokens once and stores the tokens, history and any error. |
 | `day` | How much of the last 24 hours is loaded: the list opens after the newest hour, and 4h and 24h numbers fill in over the next minute or two. |
 | `schedule` | Plans the next refresh: fast during the first load, slower after it. |
+| `firstLoading` | True while the backend's first load is going on; the header hides its menu meanwhile (`App.vue`). |
 | `useTokens` | Loads the list when the first page using it opens and refreshes it while any page using it is open: every 3 seconds during the first load, every 5 seconds while the rest of the 24 hours loads, every 15 seconds while 7D / 30D load, and every minute after that. |
 
 ## `src/format.js`

@@ -49,6 +49,7 @@ type token struct {
 	VolumeByDEX  map[string]float64 `json:"volume_24h_by_dex"`
 	VolumeByPair map[string]float64 `json:"volume_24h_by_pair"` // "Danogo ADA": by DEX and other side
 	TVL          float64            `json:"tvl_ada"`            // every pool of the token on every DEX
+	TVLByDEX     map[string]float64 `json:"tvl_by_dex"`         // and split by DEX
 }
 
 // poolMetrics is Minswap's answer: every pool holding the token, with its
@@ -118,6 +119,9 @@ func main() {
 		}
 		fmt.Printf("== %-8s app ₳%s, Minswap ₳%s: %s\n", t.Ticker, short(t.Volume), short(total), pct(t.Volume, total))
 		fmt.Printf("   %-20s Minswap ₳%-9s app ₳%-9s %s\n", "TVL", short(tvl), short(t.TVL), pct(t.TVL, tvl))
+		if t.TVL < tvl*0.95 || t.TVL > tvl*1.05 {
+			printTVL(t) // which DEX is off (tvl.go)
+		}
 		types := make([]string, 0, len(byType))
 		for k := range byType {
 			types = append(types, k)

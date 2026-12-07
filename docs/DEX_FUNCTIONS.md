@@ -124,14 +124,24 @@ A batch in a Minswap V2 pool of two tokens holds several orders, like one in an 
 
 ## `internal/market/tvl.go`
 
-Total value locked, the way Minswap's market page shows it: every pool the token is in, on every DEX read, each pool counted whole with both sides valued in ADA. A side in a token the app does not follow is taken as equal to the other side, as in a balanced pool. A pool with no transaction in the kept history (30 days) is not counted.
+Total value locked, the way Minswap's market page shows it: every pool the token is in, on every DEX read, each pool counted whole with both sides valued in ADA (`poolvalue.go`). A pool with no transaction in the kept history (30 days) is not counted.
 
 | Function | What it does |
 |---|---|
-| `tvlNow` | The token's TVL now in ADA, split by DEX, and its change over 24 hours in percent, measured in US dollars as on Minswap's market page (its TVL changes equal ours in ADA plus ADA's own move against the dollar). |
+| `tvlNow` | The token's TVL now in ADA, split by DEX and by pair (DEX and the pool's other side, `tvl_by_pair`), and its change over 24 hours in percent, measured in US dollars as on Minswap's market page (its TVL changes equal ours in ADA plus ADA's own move against the dollar). |
 | `usdAt` | Dollars per ADA at a time, from the USDM pool's price then. |
 | `tvlAt` | The TVL at a given time: each pool as its last state at or before then left it, at the prices then. |
 | `stateAt` | The pool as it was at a time: its last state at or before then, or, when every state is later, as its first transaction found it (that transaction's input). |
+
+## `internal/market/poolvalue.go`
+
+What each side of a pool is worth in ADA, for the TVL. ADA counts as itself and a followed token at its price then. A token the app has no price for (USDC or USDT next to USDCx, whose own ADA pools are too small to follow) is valued at the pool's own exchange rate from its last swap, which holds for every kind of pool: constant product, stable and concentrated liquidity (Danogo). Only a pool with no swap to go by is taken as two equal sides, as in a constant product pool.
+
+| Function | What it does |
+|---|---|
+| `poolValue` | Each side of a pool in ADA at a given time, as above. |
+| `lastRate` | The pool's exchange rate at its last swap at or before a time: what went in and out (same LP supply, one reserve up and the other down). |
+| `sideName` | A side's name in the TVL breakdown: ADA, the ticker, or the start of the policy ID. |
 
 ## Tests
 
@@ -147,7 +157,8 @@ Total value locked, the way Minswap's market page shows it: every pool the token
 | `TestPaymentCredential`, `TestRead`, `TestParse` (`internal/vyfi`) | A pool address's script hash (checked on Minswap V1's known one); an API entry; a VyFinance pool with and without its datum. |
 | `TestVyFinancePoolsAreListed` (`vyfi_test.go`) | Only a VyFinance pool holding SNEK and ₳10,000 or more is read, not a ₳500 one or one of untracked tokens; the API is asked again only after an hour. |
 | `TestPoolScriptsFitInOneRequest` (`vyfi_test.go`) | With the most VyFinance pools read, the `credential_txs` request is still under Koios's size limit. |
-| `TestTVL` (`tvl_test.go`) | A token's TVL from its Minswap V2 ADA pool, a Danogo pool and a pool against a token not followed (₳2,700), split by DEX, and +50% over 24 hours in ADA, or that times ADA's +10% in dollars. |
+| `TestTVL` (`tvl_test.go`) | A token's TVL from its Minswap V2 ADA pool, a Danogo pool and a pool against a token not followed (₳2,700), split by DEX and by pair, and +50% over 24 hours in ADA, or that times ADA's +10% in dollars. |
+| `TestPoolValueAtItsOwnRate` (`tvl_test.go`) | A side the app has no price for is valued at the pool's last swap (10 SNEK in for 5 out: ₳55 + ₳45), not as equal to the other side (₳110). |
 | `TestEveryPoolScriptIsRead` (`dexes_test.go`) | Every pool script is listed once, Minswap V2's first, each with a parser and a DEX name. |
 | `TestScoopSplitsIntoBuysAndSells` (`sundae_test.go`) | A scoop with a ₳1,000 buy and a 500,000 SNEK sell shows only ₳600 of net change; the offers give both trades exactly, ₳2,600 of volume. |
 | `TestSundaeSwapsCountInVolume` (`sundae_test.go`) | A scoop in a SundaeSwap V3 ADA pool counts ₳1,000 in SNEK's volume, labelled SundaeSwap V3; the scooper's ₳1 fee is not volume. |

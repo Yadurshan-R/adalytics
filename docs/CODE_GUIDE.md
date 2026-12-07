@@ -102,6 +102,7 @@ No file is longer than 300 lines. Each one has one job.
 | `internal/wingriders/pool.go`, `internal/wingriders/order.go` | Read a WingRiders V2 pool and what an order offers |
 | `internal/vyfi/*.go`, `internal/market/vyfi.go` | VyFinance's pool list from its API, and its pools |
 | `internal/market/tvl.go` | Each token's TVL across every DEX, now and 24 hours ago |
+| `internal/market/poolvalue.go` | What each side of a pool is worth in ADA, for the TVL |
 | `internal/market/quote.go` | The Quote type: what the API returns for one token |
 | `internal/market/orderbatches.go` | Splits a SundaeSwap or WingRiders batch into its buy and sell sides |
 | `internal/pooldatum/pooldatum.go` | Small readers the DEX packages share: a token in a datum, an integer, a pool's holdings |

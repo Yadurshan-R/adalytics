@@ -54,7 +54,7 @@ func (t *Tracker) Quotes() []Quote {
 		q.PolicyState = s.mint.state(now)
 		q.Periods = periodsOf(s, now)
 		q.HasLogo = len(s.logo) > 0
-		q.TVLADA, q.TVLByDEX, q.TVLChange24h = s.tvlNow(now, t.usdAt)
+		q.TVLADA, q.TVLByDEX, q.TVLByPair, q.TVLChange24h = s.tvlNow(now, t.usdAt)
 		if len(s.points) > 0 {
 			q.Change1h = changePct(s.points, now.Add(-time.Hour).Unix())
 			q.Change24h = changePct(s.points, now.Add(-24*time.Hour).Unix())

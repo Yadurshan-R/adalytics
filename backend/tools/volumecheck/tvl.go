@@ -6,8 +6,9 @@ import (
 )
 
 // printTVL shows a token's TVL DEX by DEX, Minswap's (liquidity_currency of
-// every pool holding the token) next to the app's (tvl_by_dex), to find the
-// DEX whose pools are missing or off when the total does not match.
+// every pool holding the token) next to the app's (tvl_by_dex), and under a
+// DEX that is more than 5% off, the same pool by pool (DEX and the pool's
+// other side, as tvl_by_pair names them), to find the pools that are off.
 func printTVL(t token) {
 	var m poolMetrics
 	body := map[string]any{"term": t.PolicyID, "limit": 100, "currency": "ada"}
@@ -15,10 +16,14 @@ func printTVL(t token) {
 		fmt.Printf("      TVL by DEX: Minswap API failed: %v\n", err)
 		return
 	}
-	byDEX := map[string]float64{} // Minswap's TVL, under the app's DEX name (or Minswap's type if not read)
+	byDEX, byPair := map[string]float64{}, map[string]float64{} // Minswap's, under the app's names
 	for _, p := range m.Pools {
 		mine := func(a asset) bool { return a.Policy == t.PolicyID && a.Name == t.AssetName }
-		if !mine(p.A) && !mine(p.B) {
+		other := p.B
+		switch {
+		case mine(p.B):
+			other = p.A
+		case !mine(p.A):
 			continue
 		}
 		name, ok := dexNames[p.Type]
@@ -26,18 +31,47 @@ func printTVL(t token) {
 			name = p.Type + " (not read)"
 		}
 		byDEX[name] += p.TVL
+		byPair[name+" "+sideName(other)] += p.TVL
 	}
-	names := make([]string, 0, len(byDEX))
-	for k := range byDEX {
-		names = append(names, k)
-	}
-	for k := range t.TVLByDEX {
-		if _, ok := byDEX[k]; !ok {
-			names = append(names, k)
+	for _, dex := range keys(byDEX, t.TVLByDEX) {
+		app := t.TVLByDEX[dex]
+		fmt.Printf("      TVL %-22s Minswap ₳%-9s app ₳%-9s %s\n", dex, short(byDEX[dex]), short(app), pct(app, byDEX[dex]))
+		if off := app / byDEX[dex]; off > 0.95 && off < 1.05 {
+			continue
+		}
+		for _, k := range keys(byPair, t.TVLByPair) {
+			if len(k) > len(dex) && k[:len(dex)+1] == dex+" " {
+				fmt.Printf("        %-26s Minswap ₳%-9s app ₳%-9s %s\n", k[len(dex)+1:], short(byPair[k]), short(t.TVLByPair[k]), pct(t.TVLByPair[k], byPair[k]))
+			}
 		}
 	}
-	sort.Slice(names, func(i, j int) bool { return byDEX[names[i]] > byDEX[names[j]] })
-	for _, k := range names {
-		fmt.Printf("      TVL %-22s Minswap ₳%-9s app ₳%-9s %s\n", k, short(byDEX[k]), short(t.TVLByDEX[k]), pct(t.TVLByDEX[k], byDEX[k]))
+}
+
+// sideName names a pool side the way the app's tvl_by_pair does: "ADA", the
+// ticker, or else the start of the policy ID.
+func sideName(a asset) string {
+	switch {
+	case a.Policy == "":
+		return "ADA"
+	case a.Metadata.Ticker != "":
+		return a.Metadata.Ticker
 	}
+	return a.Policy[:min(8, len(a.Policy))]
+}
+
+// keys lists the keys of both maps once each, largest in Minswap's first.
+func keys(minswap, app map[string]float64) []string {
+	out := make([]string, 0, len(minswap)+len(app))
+	for k := range minswap {
+		out = append(out, k)
+	}
+	for k := range app {
+		if _, ok := minswap[k]; !ok {
+			out = append(out, k)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		return minswap[out[i]]+app[out[i]]/1e3 > minswap[out[j]]+app[out[j]]/1e3
+	})
+	return out
 }

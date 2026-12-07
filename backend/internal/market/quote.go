@@ -23,6 +23,7 @@ type Quote struct {
 	TVLADA       float64            `json:"tvl_ada"`                      // total value locked: every pool of the token on every DEX (tvl.go)
 	TVLChange24h *float64           `json:"tvl_change_24h,omitempty"`     // its change over 24 hours, in percent; nil until known
 	TVLByDEX     map[string]float64 `json:"tvl_by_dex,omitempty"`         // the TVL split by DEX, for volumecheck
+	TVLByPair    map[string]float64 `json:"tvl_by_pair,omitempty"`        // and by DEX and other side ("Danogo USDC")
 	TotalSupply  float64            `json:"total_supply,omitempty"`       // whole tokens given out (issued)
 	HasLogo      bool               `json:"has_logo"`
 	Sparkline    []float64          `json:"sparkline"`              // prices over the last 24h (hourly), oldest first

@@ -1,7 +1,7 @@
 <!-- The top of the token page's left column, laid out like Birdeye's token
      panel: logo, ticker and name, links and the short policy ID with a copy
      button, then the main numbers in boxes (price in ADA and USD, TVL across
-     every DEX with its 24h change, FDV and 24h volume). -->
+     every DEX with its 24h change, and 24h volume). -->
 <script setup>
 import { ref } from 'vue'
 import { formatPrice, fullPrice, formatUSD, formatCompact } from '../format.js'
@@ -57,12 +57,11 @@ function copy() {
         <span class="chg muted">via USDM</span>
       </div>
     </div>
-    <div class="boxes three">
+    <div class="boxes two">
       <div class="box">
         <span class="label">TVL</span><span class="value num">{{ token.tvl_ada ? formatCompact(token.tvl_ada) : '—' }}</span>
         <span v-if="token.tvl_change_24h != null" class="chg" :class="changeTone(token.tvl_change_24h)">{{ signedPct(token.tvl_change_24h) }}</span>
       </div>
-      <div class="box"><span class="label">FDV</span><span class="value num">{{ token.fdv_ada ? formatCompact(token.fdv_ada) : '—' }}</span></div>
       <div class="box"><span class="label">24h Vol</span><span class="value num" :class="{ faded: !dayReady }">{{ formatCompact(token.volume_24h_ada) }}</span></div>
     </div>
   </div>
@@ -84,7 +83,6 @@ h1 { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.2; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .boxes { display: grid; gap: 8px; margin-top: 8px; }
 .two { grid-template-columns: repeat(2, 1fr); }
-.three { grid-template-columns: repeat(3, 1fr); }
 .box { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px; border: 1px solid var(--line); border-radius: 8px; text-align: center; min-width: 0; }
 .label { font-size: 12px; color: var(--muted); }
 .value { font-size: 17px; font-weight: 600; white-space: nowrap; }

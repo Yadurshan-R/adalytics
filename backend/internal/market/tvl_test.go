@@ -10,6 +10,9 @@ import (
 	"cardano-analytics/internal/minswap"
 )
 
+// noUSD is a dollar price that is not known: the TVL change is then in ADA.
+func noUSD(int64) float64 { return 0 }
+
 // poolAt is a pool state with reserves a and b (smallest units) at time at.
 func poolAt(a, b int64, at time.Time) poolState {
 	return poolState{pool: minswap.Pool{ReserveA: big.NewInt(a), ReserveB: big.NewInt(b), LastSwap: at}}
@@ -30,7 +33,7 @@ func TestTVL(t *testing.T) {
 		{asset: [2]koios.Asset{snekAsset, {PolicyID: "ff"}}, side: [2]*tokenState{s, nil},
 			history: []poolState{poolAt(100, 5, now.Add(-3*time.Hour))}},
 	}
-	total, byDEX, change := s.tvlNow(now)
+	total, byDEX, change := s.tvlNow(now, noUSD)
 	// Minswap V2: 2 × 1,000 + (50 + 50); Danogo: 300 + 600 × 0.5.
 	if total != 2700 || byDEX["Minswap V2"] != 2100 || byDEX["Danogo"] != 600 {
 		t.Errorf("TVL %v by DEX %v, want 2700 (Minswap V2 2100, Danogo 600)", total, byDEX)
@@ -43,8 +46,19 @@ func TestTVL(t *testing.T) {
 	// that transaction found it (₳200 and 400 tokens: 400), not as missing.
 	before := poolAt(200_000000, 400, time.Time{}).pool
 	s.cross[0].history[0].before = &before
-	if _, _, change = s.tvlNow(now); change == nil || math.Abs(*change-(2700.0/2200-1)*100) > 1e-9 {
+	if _, _, change = s.tvlNow(now, noUSD); change == nil || math.Abs(*change-(2700.0/2200-1)*100) > 1e-9 {
 		t.Errorf("24h change %v, want %v%%", change, (2700.0/2200-1)*100)
+	}
+	// In dollars: ADA went from $0.40 to $0.44 (+10%), so the TVL rose
+	// 2700/2200 × 1.1 in dollars.
+	usd := func(at int64) float64 {
+		if at < now.Add(-12*time.Hour).Unix() {
+			return 0.40
+		}
+		return 0.44
+	}
+	if _, _, change = s.tvlNow(now, usd); change == nil || math.Abs(*change-(2700.0/2200*1.1-1)*100) > 1e-9 {
+		t.Errorf("24h change in dollars %v, want %v%%", change, (2700.0/2200*1.1-1)*100)
 	}
 	if empty, _ := (&tokenState{}).tvlAt(now.Unix()); empty != 0 {
 		t.Error("a token without pools has a TVL")

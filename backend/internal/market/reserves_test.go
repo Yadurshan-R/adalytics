@@ -96,7 +96,7 @@ func TestReserveReadEveryTenMinutes(t *testing.T) {
 }
 
 // TestNoSupplyUntilTheReserveIsKnown checks that DJED shows no supply (so no
-// FDV) before the reserve is read or when nothing of it is found there,
+// chart in fully diluted value) before the reserve is read or when nothing of it is found there,
 // instead of the trillion pre-minted.
 func TestNoSupplyUntilTheReserveIsKnown(t *testing.T) {
 	calls := 0

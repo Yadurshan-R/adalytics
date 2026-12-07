@@ -24,7 +24,6 @@ type Quote struct {
 	TVLChange24h *float64           `json:"tvl_change_24h,omitempty"`     // its change over 24 hours, in percent; nil until known
 	TVLByDEX     map[string]float64 `json:"tvl_by_dex,omitempty"`         // the TVL split by DEX, for volumecheck
 	TotalSupply  float64            `json:"total_supply,omitempty"`       // whole tokens given out (issued)
-	FDVADA       float64            `json:"fdv_ada,omitempty"`            // price × total supply
 	HasLogo      bool               `json:"has_logo"`
 	Sparkline    []float64          `json:"sparkline"`              // prices over the last 24h (hourly), oldest first
 	Sparkline7d  []float64          `json:"sparkline_7d,omitempty"` // prices over the last 7 days (every 2 hours), once loaded

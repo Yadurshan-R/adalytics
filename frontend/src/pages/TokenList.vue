@@ -1,5 +1,5 @@
 <!-- The list page, laid out like Birdeye's: every listed Cardano token (a
-     Minswap pool with at least ₳10,000) that traded in 24 hours, with price, FDV,
+     Minswap pool with at least ₳10,000) that traded in 24 hours, with price,
      24h volume and trades, TVL and the 1h, 4h and 24h change.
      - Top Volume / Gainers / Losers (Gainers and Losers by the 24h change).
        No period buttons: the changes already have their own columns.
@@ -97,7 +97,7 @@ const emptyText = computed(() => {
     <LoadingProgress v-if="history.loading && !error" :loading="history.loading" />
     <template v-else>
       <div v-if="!day.ready" class="day" role="status">
-        <span>Loading the last 24 hours of trades <b class="num">{{ day.progress }}%</b> · prices are live, longer periods are filling in</span>
+        <span>Loading 24 hours <b class="num">{{ day.progress }}%</b></span>
         <span class="bar"><span :style="{ width: Math.max(day.progress, 2) + '%' }"></span></span>
       </div>
       <TokenTable :rows="shown" :period="period" :sort="sort" :view="view" :loading="loading && !error"

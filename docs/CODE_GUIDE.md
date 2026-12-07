@@ -52,7 +52,7 @@ The backend serves these routes. Each one reads from memory, so they answer inst
 
 | Route | What it returns |
 |---|---|
-| `GET /api/tokens` | Every listed token with price, FDV, liquidity and its 5m, 1h, 4h and 24h change, volume, buys and sells, plus how much history is loaded (and the loading progress during the first load) |
+| `GET /api/tokens` | Every listed token with price, TVL and its 5m, 1h, 4h and 24h change, volume, buys and sells, plus how much history is loaded (and the loading progress during the first load) |
 | `GET /api/tokens/{id}/chart?range=24H` | One token's line chart. `range` is 24H, 7D or 30D |
 | `GET /api/tokens/{id}/chart?type=candles&size=1h` | One token's candles. `size` is 5m (2 days back), 15m or 30m (7 days), 1h, 2h, 4h, 12h, 1D, 1W or 1M (30 days; 1W and 1M are calendar candles from Monday and the 1st, UTC) |
 | `GET /api/tokens/{id}/trades?limit=50` | One token's latest trades, newest first, each with its wallet. With `wallet=stake1…&hours=168`: that wallet's trades in the token (the latest 200) and its totals |
@@ -159,7 +159,7 @@ No file is longer than 300 lines. Each one has one job.
 | `src/chart/loadWait.js` | When a candle size has enough history to show (20 candles) |
 | `src/components/ChartHeader.vue` | The slim bar on top of the chart: candle size, candles or line, indicators, Price / FDV |
 | `src/chart/useUnits.js` | Price / FDV: the chart in ADA per token, or in fully diluted value |
-| `src/components/LoadingProgress.vue` | The loading box shown during the first load (the last hour of trades) |
+| `src/components/LoadingProgress.vue` | The loading box shown during the first load: "Loading" and a percentage |
 | `src/components/PriceChart.vue` | The line and candle chart (TradingView Lightweight Charts) |
 | `src/components/ChartLegend.vue` | The open, high, low, close line at the top of the chart, and the indicator values |
 | `src/components/IndicatorMenu.vue` | The Indicators button and its list |

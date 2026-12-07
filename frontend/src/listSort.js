@@ -15,12 +15,11 @@ export function periodOf(t, key) {
 
 // COLUMNS is every sortable column: its key, title and the value it sorts by.
 // Volume follows the period picked above the table (the token page's activity
-// box has the buy and sell counts). A value not known
-// is null, not 0: FDV without a known supply. Unknown is not zero, so sortRows
-// puts these last whichever way the column is sorted.
+// box has the buy and sell counts). A value not known is null, not 0: TVL
+// before a token's pools are read. Unknown is not zero, so sortRows puts these
+// last whichever way the column is sorted.
 export const COLUMNS = [
   { key: 'price', title: 'Price', value: (t) => t.price_ada },
-  { key: 'fdv', title: 'FDV', value: (t) => t.fdv_ada || null },
   { key: 'volume', title: 'Vol', value: (t, p) => periodOf(t, p).volume_ada, period: true },
   { key: 'tvl', title: 'TVL', value: (t) => t.tvl_ada || null },
   ...PERIODS.map((k) => ({ key: `c${k}`, title: `${k} %`, value: (t) => periodOf(t, k).change_pct, change: k })),

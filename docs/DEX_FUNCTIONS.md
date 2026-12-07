@@ -128,7 +128,8 @@ Total value locked, the way Minswap's market page shows it: every pool the token
 
 | Function | What it does |
 |---|---|
-| `tvlNow` | The token's TVL now, split by DEX, and its change over 24 hours in percent. |
+| `tvlNow` | The token's TVL now in ADA, split by DEX, and its change over 24 hours in percent, measured in US dollars as on Minswap's market page (its TVL changes equal ours in ADA plus ADA's own move against the dollar). |
+| `usdAt` | Dollars per ADA at a time, from the USDM pool's price then. |
 | `tvlAt` | The TVL at a given time: each pool as its last state at or before then left it, at the prices then. |
 | `stateAt` | The pool as it was at a time: its last state at or before then, or, when every state is later, as its first transaction found it (that transaction's input). |
 
@@ -146,7 +147,7 @@ Total value locked, the way Minswap's market page shows it: every pool the token
 | `TestPaymentCredential`, `TestRead`, `TestParse` (`internal/vyfi`) | A pool address's script hash (checked on Minswap V1's known one); an API entry; a VyFinance pool with and without its datum. |
 | `TestVyFinancePoolsAreListed` (`vyfi_test.go`) | Only a VyFinance pool holding SNEK and ₳10,000 or more is read, not a ₳500 one or one of untracked tokens; the API is asked again only after an hour. |
 | `TestPoolScriptsFitInOneRequest` (`vyfi_test.go`) | With the most VyFinance pools read, the `credential_txs` request is still under Koios's size limit. |
-| `TestTVL` (`tvl_test.go`) | A token's TVL from its Minswap V2 ADA pool, a Danogo pool and a pool against a token not followed (₳2,700), split by DEX, and +50% over 24 hours. |
+| `TestTVL` (`tvl_test.go`) | A token's TVL from its Minswap V2 ADA pool, a Danogo pool and a pool against a token not followed (₳2,700), split by DEX, and +50% over 24 hours in ADA, or that times ADA's +10% in dollars. |
 | `TestEveryPoolScriptIsRead` (`dexes_test.go`) | Every pool script is listed once, Minswap V2's first, each with a parser and a DEX name. |
 | `TestScoopSplitsIntoBuysAndSells` (`sundae_test.go`) | A scoop with a ₳1,000 buy and a 500,000 SNEK sell shows only ₳600 of net change; the offers give both trades exactly, ₳2,600 of volume. |
 | `TestSundaeSwapsCountInVolume` (`sundae_test.go`) | A scoop in a SundaeSwap V3 ADA pool counts ₳1,000 in SNEK's volume, labelled SundaeSwap V3; the scooper's ₳1 fee is not volume. |

@@ -76,8 +76,8 @@ func TestLoadsHistoryThenFollowsSwaps(t *testing.T) {
 		t.Errorf("last chart price %v", last.Price)
 	}
 
-	if q.TotalSupply != 76715880000 || math.Abs(q.FDVADA-q.PriceADA*76715880000) > 1e-3 || !q.HasLogo {
-		t.Errorf("supply %v, fdv %v, logo %v", q.TotalSupply, q.FDVADA, q.HasLogo)
+	if q.TotalSupply != 76715880000 || !q.HasLogo {
+		t.Errorf("supply %v, logo %v", q.TotalSupply, q.HasLogo)
 	}
 	if logo, ok := tr.Logo("snek"); !ok || string(logo[1:4]) != "PNG" {
 		t.Errorf("logo not served: %q", logo)

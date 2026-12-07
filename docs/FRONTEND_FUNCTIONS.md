@@ -58,8 +58,7 @@ Every function in the Vue website except the chart (see [CHART_FUNCTIONS.md](CHA
 
 | Function | What it does |
 |---|---|
-| (template) | "Loading the last hour of trades": the first load reads only the newest hour, so prices are live quickly. The rest of the 24 hours then loads under the bar "Loading the last 24 hours of trades" above the token list. |
-| `n` | Formats a whole number with thousands separators: 12345 → "12,345". |
+| (template) | "Loading", a percentage and a bar: the first load reads only the newest hour, so prices are live quickly. The rest of the 24 hours then loads under a plain "Loading 24 hours" bar above the token list. |
 | `count` | The number next to a step, e.g. "1,200 / 3,400". Steps not started yet, and the details step, show nothing. |
 
 ## `src/components/ActivityBox.vue`
@@ -76,7 +75,7 @@ Every function in the Vue website except the chart (see [CHART_FUNCTIONS.md](CHA
 
 | Function | What it does |
 |---|---|
-| (template) | The top of the right column, like Birdeye's token panel: logo, ticker and name, website and Cardanoscan links, the short policy ID, and boxes for price (ADA and USD), TVL with its 24h change, FDV and 24h volume. |
+| (template) | The top of the right column, like Birdeye's token panel: logo, ticker and name, website and Cardanoscan links, the short policy ID, and boxes for price (ADA and USD), TVL with its 24h change, and 24h volume. |
 | `copy` | Puts the policy ID on the clipboard and shows a tick for 1.5 seconds. |
 
 ## `src/components/TokenInfo.vue`
@@ -125,7 +124,7 @@ Every function in the Vue website except the chart (see [CHART_FUNCTIONS.md](CHA
 |---|---|
 | `periodOf` | A token's trading over one period (5m, 1h, 4h or 24h): change, volume, buys and sells. |
 | `PERIODS` | The change columns in the table: 1h, 4h and 24h (5m is left out; it was mostly empty). |
-| `COLUMNS` | Every sortable column of the list and the value it sorts by; Vol is for 24 hours (the Txns column was removed; each wallet's number of trades is in Top Traders). A value not known is null, not 0: FDV without a known supply. |
+| `COLUMNS` | Every sortable column of the list and the value it sorts by; Vol is for 24 hours (the Txns column was removed; each wallet's number of trades is in Top Traders). TVL is every pool of the token on every DEX. A value not known is null, not 0, and sorts last. |
 | `sortRows` | Sorts the rows by a column, either way. Unknown values go last whichever way (unknown is not zero); equal values (often quiet tokens) keep the bigger pool first. |
 | `signedPct` | Shows a change like +3.65% or −0.64%. |
 | `changeTone` | Colours a % change: green when it shows a +, red otherwise, so 0.00% is red, like Birdeye and CoinMarketCap. Used by the list, the activity box and the token panel. |

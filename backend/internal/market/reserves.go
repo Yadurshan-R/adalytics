@@ -12,7 +12,7 @@ import (
 // protocolReserve is a protocol that minted its tokens' whole supply up front
 // and keeps the part not given out yet in its own contract, next to an NFT.
 // The on-chain total supply then counts tokens nobody holds, so the supply
-// shown (and the FDV, price × supply) leaves out what sits in the reserve.
+// shown leaves out what sits in the reserve.
 type protocolReserve struct {
 	name string
 	nft  koios.Asset // the one-of-a-kind token kept at the reserve
@@ -49,7 +49,7 @@ func reserveOf(a koios.Asset) *protocolReserve {
 // issued returns the supply given out, in the smallest unit: the on-chain
 // total supply, minus the protocol reserve for the tokens that have one. It
 // is nil while that is not known (supply not loaded, or the reserve not read
-// yet), so no supply or FDV is shown rather than a wrong one.
+// yet), so no supply is shown rather than a wrong one.
 func (s *tokenState) issued() *big.Int {
 	if s.supply == nil || reserveOf(s.token.Asset) == nil {
 		return s.supply

@@ -49,13 +49,12 @@ func (t *Tracker) Quotes() []Quote {
 		}
 		if n := s.issued(); n != nil { // minus a protocol's reserve (reserves.go)
 			q.TotalSupply = scaled(n, q.Decimals)
-			q.FDVADA = q.PriceADA * q.TotalSupply
 		}
 		q.Traders24h = len(traders)
 		q.PolicyState = s.mint.state(now)
 		q.Periods = periodsOf(s, now)
 		q.HasLogo = len(s.logo) > 0
-		q.TVLADA, q.TVLByDEX, q.TVLChange24h = s.tvlNow(now)
+		q.TVLADA, q.TVLByDEX, q.TVLChange24h = s.tvlNow(now, t.usdAt)
 		if len(s.points) > 0 {
 			q.Change1h = changePct(s.points, now.Add(-time.Hour).Unix())
 			q.Change24h = changePct(s.points, now.Add(-24*time.Hour).Unix())

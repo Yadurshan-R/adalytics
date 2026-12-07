@@ -14,19 +14,41 @@ import (
 // is taken as equal to the other, as in a balanced pool. A pool not seen in
 // the kept history (no transaction for 30 days) is not counted.
 
-// tvlNow is the token's TVL now, split by DEX, and its change over 24 hours
-// in percent (nil when there was none 24 hours ago). Call with t.mu held.
-func (s *tokenState) tvlNow(now time.Time) (float64, map[string]float64, *float64) {
+// tvlNow is the token's TVL now in ADA, split by DEX, and its change over 24
+// hours in percent (nil when there was none 24 hours ago). The change is
+// measured in US dollars, as on Minswap's market page (its TVL changes match
+// ours in ADA plus ADA's own move against the dollar): usdAt gives the dollars
+// per ADA at a time, or 0 if not known, and then the change is in ADA.
+// Call with t.mu held.
+func (s *tokenState) tvlNow(now time.Time, usdAt func(int64) float64) (float64, map[string]float64, *float64) {
 	total, byDEX := s.tvlAt(now.Unix())
 	if total == 0 {
 		return 0, nil, nil
 	}
-	before, _ := s.tvlAt(now.Add(-24 * time.Hour).Unix())
+	then := now.Add(-24 * time.Hour).Unix()
+	before, _ := s.tvlAt(then)
 	if before == 0 {
 		return total, byDEX, nil
 	}
-	pct := (total/before - 1) * 100
+	ratio := total / before
+	if usdNow, usdThen := usdAt(now.Unix()), usdAt(then); usdNow > 0 && usdThen > 0 {
+		ratio *= usdNow / usdThen
+	}
+	pct := (ratio - 1) * 100
 	return total, byDEX, &pct
+}
+
+// usdAt is the dollars per ADA at unix time at, from the USDM pool's price
+// then (as usdPerADA is now); 0 if not known. Call with t.mu held.
+func (t *Tracker) usdAt(at int64) float64 {
+	for _, s := range t.states {
+		if s.token.Asset == USDM {
+			if p := priceAt(s.points, at); p > 0 {
+				return 1 / p
+			}
+		}
+	}
+	return 0
 }
 
 // tvlAt is the token's TVL at unix time at: each pool as its last state at

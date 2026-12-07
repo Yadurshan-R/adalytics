@@ -76,7 +76,7 @@ Every function in the Vue website except the chart (see [CHART_FUNCTIONS.md](CHA
 
 | Function | What it does |
 |---|---|
-| (template) | The top of the right column, like Birdeye's token panel: logo, ticker and name, website and Cardanoscan links, the short policy ID, and boxes for price (ADA and USD), liquidity, FDV and 24h volume. |
+| (template) | The top of the right column, like Birdeye's token panel: logo, ticker and name, website and Cardanoscan links, the short policy ID, and boxes for price (ADA and USD), TVL with its 24h change, FDV and 24h volume. |
 | `copy` | Puts the policy ID on the clipboard and shows a tick for 1.5 seconds. |
 
 ## `src/components/TokenInfo.vue`
@@ -148,6 +148,12 @@ Every function in the Vue website except the chart (see [CHART_FUNCTIONS.md](CHA
 | Function | What it does |
 |---|---|
 | `onKey` | Makes "/" jump to the search box from anywhere on the page. |
+
+## `src/components/TvlCell.vue`
+
+| Function | What it does |
+|---|---|
+| (template) | A token's TVL in the table and, under it, its change over 24 hours, green or red, the way Minswap's market page shows TVL. |
 
 ## `src/components/TokenTable.vue`
 

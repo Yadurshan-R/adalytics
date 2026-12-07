@@ -122,6 +122,16 @@ A batch in a Minswap V2 pool of two tokens holds several orders, like one in an 
 | `crossFillsFrom` | Splits a batch in a pool of two tokens into one fill per order: the wallet and how much of each asset it got or gave. Orders and payouts are paired as for ADA pools (`pairOrders`); every token the pool gave or took must come from or go to an order, and each order must give one asset and get the other. Returns nil for a routed swap, several orders that cannot be paired for certain, or amounts that do not add up. |
 | `splitLegs` | The legs of one pool state, one per order, when its batch was split and the orders add up to the pool's change in the transaction. Otherwise the change counts as one leg without a wallet. |
 
+## `internal/market/tvl.go`
+
+Total value locked, the way Minswap's market page shows it: every pool the token is in, on every DEX read, each pool counted whole with both sides valued in ADA. A side in a token the app does not follow is taken as equal to the other side, as in a balanced pool. A pool with no transaction in the kept history (30 days) is not counted.
+
+| Function | What it does |
+|---|---|
+| `tvlNow` | The token's TVL now, split by DEX, and its change over 24 hours in percent. |
+| `tvlAt` | The TVL at a given time: each pool as its last state at or before then left it, at the prices then. |
+| `stateAt` | The last pool state at or before a time. |
+
 ## Tests
 
 | Test | What it checks |
@@ -136,6 +146,7 @@ A batch in a Minswap V2 pool of two tokens holds several orders, like one in an 
 | `TestPaymentCredential`, `TestRead`, `TestParse` (`internal/vyfi`) | A pool address's script hash (checked on Minswap V1's known one); an API entry; a VyFinance pool with and without its datum. |
 | `TestVyFinancePoolsAreListed` (`vyfi_test.go`) | Only a VyFinance pool holding SNEK and ₳10,000 or more is read, not a ₳500 one or one of untracked tokens; the API is asked again only after an hour. |
 | `TestPoolScriptsFitInOneRequest` (`vyfi_test.go`) | With the most VyFinance pools read, the `credential_txs` request is still under Koios's size limit. |
+| `TestTVL` (`tvl_test.go`) | A token's TVL from its Minswap V2 ADA pool, a Danogo pool and a pool against a token not followed (₳2,700), split by DEX, and +50% over 24 hours. |
 | `TestEveryPoolScriptIsRead` (`dexes_test.go`) | Every pool script is listed once, Minswap V2's first, each with a parser and a DEX name. |
 | `TestScoopSplitsIntoBuysAndSells` (`sundae_test.go`) | A scoop with a ₳1,000 buy and a 500,000 SNEK sell shows only ₳600 of net change; the offers give both trades exactly, ₳2,600 of volume. |
 | `TestSundaeSwapsCountInVolume` (`sundae_test.go`) | A scoop in a SundaeSwap V3 ADA pool counts ₳1,000 in SNEK's volume, labelled SundaeSwap V3; the scooper's ₳1 fee is not volume. |

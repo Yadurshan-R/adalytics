@@ -1,11 +1,11 @@
 <!-- The list page, laid out like Birdeye's: every listed Cardano token (a
      Minswap pool with at least ₳10,000) that traded in 24 hours, with price, FDV,
-     24h volume and trades, liquidity and the 1h, 4h and 24h change.
+     24h volume and trades, TVL and the 1h, 4h and 24h change.
      - Top Volume / Gainers / Losers (Gainers and Losers by the 24h change).
        No period buttons: the changes already have their own columns.
      - Click a column title to sort by it; click again to turn the order round.
      - The view, sort and search are kept in the address, so a view can be
-       shared or reloaded (?view=gainers&sort=liquidity&q=snek).
+       shared or reloaded (?view=gainers&sort=tvl&q=snek).
      - Only tokens that traded in the last 24 hours are listed; quiet ones
        appear when searched for, with when they last traded.
      The bar above the table is ListToolbar; the table is TokenTable. -->

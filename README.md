@@ -9,13 +9,13 @@ Adalytics follows every token that Minswap marks as verified and shows its price
 ## Features
 
 **Token list**
-* Every verified token whose Minswap pool holds at least ₳10,000 (about 75 on a normal day), with price in ADA and US dollars, FDV, 24h volume, trades, liquidity and the 1h, 4h and 24h change
+* Every verified token whose Minswap pool holds at least ₳10,000 (about 75 on a normal day), with price in ADA and US dollars, FDV, 24h volume, trades, TVL (every pool of the token on every DEX, with its 24h change, as on Minswap's market page) and the 1h, 4h and 24h change
 * Top Volume, Gainers and Losers tabs; click any column title to sort by it
 * Search by name, ticker or policy ID (press `/`); refreshes by itself every minute
 
 **Token page**
 * A live price chart (TradingView Lightweight Charts) with candles from 5 minutes to 1 month (1W and 1M are calendar candles, like Birdeye's), up to 30 days back, a loading box with the percentage while history loads, volume bars, TradingView's own indicators (MA 20, MA 50, average, median and weighted close, momentum, percent change), Price / FDV, and a drawing toolbar like Birdeye's: trend lines, rays, horizontal and vertical lines, channels, long and short positions, measuring, brush, arrow, rectangle, text and price labels, with magnet, lock and hide. **See the [chart guide](docs/CHART_GUIDE.md) for what each part means and how to use it.**
-* A token panel: price, liquidity, FDV, 5m / 1h / 4h / 24h volume with buys, sells and net, price range, links and the project description
+* A token panel: price, TVL, FDV, 5m / 1h / 4h / 24h volume with buys, sells and net, price range, links and the project description
 * **Trades**: the latest trades with the wallet behind each (Minswap fills many orders in one transaction; Adalytics splits them into one trade per wallet), filter by buys or sells, BIG and WHALE tags for ₳10K and ₳50K+
 * **Top Traders**: the 50 wallets that traded the token most in 24 hours, 7 or 30 days. Click a trader to see only its trades and what else it traded
 

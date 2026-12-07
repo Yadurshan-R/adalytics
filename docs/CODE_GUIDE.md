@@ -101,6 +101,8 @@ No file is longer than 300 lines. Each one has one job.
 | `internal/minswap/v1.go`, `internal/minswap/stable.go` | Read Minswap V1 and Minswap stable pools |
 | `internal/wingriders/pool.go`, `internal/wingriders/order.go` | Read a WingRiders V2 pool and what an order offers |
 | `internal/vyfi/*.go`, `internal/market/vyfi.go` | VyFinance's pool list from its API, and its pools |
+| `internal/market/tvl.go` | Each token's TVL across every DEX, now and 24 hours ago |
+| `internal/market/quote.go` | The Quote type: what the API returns for one token |
 | `internal/market/orderbatches.go` | Splits a SundaeSwap or WingRiders batch into its buy and sell sides |
 | `internal/pooldatum/pooldatum.go` | Small readers the DEX packages share: a token in a datum, an integer, a pool's holdings |
 | `internal/market/fills.go` | Splits a batch of orders into one trade per wallet |
@@ -148,6 +150,7 @@ No file is longer than 300 lines. Each one has one job.
 | `src/components/ListToolbar.vue` | The bar above the list: tabs and the search box |
 | `src/listSort.js` | The list's columns and sorting |
 | `src/components/TokenTable.vue` | The token table: sortable columns, faded numbers while loading, the empty message |
+| `src/components/TvlCell.vue` | A token's TVL with its 24h change, in the table |
 | `src/pages/TokenPage.vue` | One token's page: the token panel, chart and trades |
 | `src/components/TokenOverview.vue` | The token panel: name, links, policy ID and the main numbers in boxes |
 | `src/components/TokenInfo.vue` | Trade on Minswap, price performance, links and IDs |

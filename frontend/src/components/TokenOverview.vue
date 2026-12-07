@@ -1,7 +1,7 @@
 <!-- The top of the token page's left column, laid out like Birdeye's token
      panel: logo, ticker and name, links and the short policy ID with a copy
-     button, then the main numbers in boxes (price in ADA and USD, liquidity,
-     FDV and 24h volume). -->
+     button, then the main numbers in boxes (price in ADA and USD, TVL across
+     every DEX with its 24h change, FDV and 24h volume). -->
 <script setup>
 import { ref } from 'vue'
 import { formatPrice, fullPrice, formatUSD, formatCompact } from '../format.js'
@@ -58,7 +58,10 @@ function copy() {
       </div>
     </div>
     <div class="boxes three">
-      <div class="box"><span class="label">Liquidity</span><span class="value num">{{ formatCompact(token.reserve_ada * 2) }}</span></div>
+      <div class="box">
+        <span class="label">TVL</span><span class="value num">{{ token.tvl_ada ? formatCompact(token.tvl_ada) : '—' }}</span>
+        <span v-if="token.tvl_change_24h != null" class="chg" :class="changeTone(token.tvl_change_24h)">{{ signedPct(token.tvl_change_24h) }}</span>
+      </div>
       <div class="box"><span class="label">FDV</span><span class="value num">{{ token.fdv_ada ? formatCompact(token.fdv_ada) : '—' }}</span></div>
       <div class="box"><span class="label">24h Vol</span><span class="value num" :class="{ faded: !dayReady }">{{ formatCompact(token.volume_24h_ada) }}</span></div>
     </div>

@@ -22,7 +22,7 @@ export const COLUMNS = [
   { key: 'price', title: 'Price', value: (t) => t.price_ada },
   { key: 'fdv', title: 'FDV', value: (t) => t.fdv_ada || null },
   { key: 'volume', title: 'Vol', value: (t, p) => periodOf(t, p).volume_ada, period: true },
-  { key: 'liquidity', title: 'Liquidity', value: (t) => t.reserve_ada * 2 },
+  { key: 'tvl', title: 'TVL', value: (t) => t.tvl_ada || null },
   ...PERIODS.map((k) => ({ key: `c${k}`, title: `${k} %`, value: (t) => periodOf(t, k).change_pct, change: k })),
 ]
 

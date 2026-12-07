@@ -27,6 +27,7 @@ type tokenState struct {
 	logo       []byte          // PNG from the token registry
 	mint       *mintPolicy     // the minting policy from script_info; nil until read
 	info       Quote           // fingerprint, created, description and website from asset_info
+	infoDone   bool            // asset_info answered for this token (details.go)
 	quote      Quote
 }
 

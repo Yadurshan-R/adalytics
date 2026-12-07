@@ -12,41 +12,58 @@ import (
 	"cardano-analytics/internal/koios"
 )
 
-// loadInfo reads total supply, ticker and logo for every tracked token with
-// asset_info, and each token's minting policy with script_info (policy.go),
-// 25 tokens per request. If it fails, prices still work and it is tried again
-// next minute.
+// infoBatch is how many tokens one asset_info request asks for. Each answer
+// carries the tokens' logos (PNG images), so 25 tokens came to about 1 MB and
+// Koios often cut the connection before the end; 5 tokens is about 200 KB.
+const infoBatch = 5
+
+// loadInfo reads total supply, ticker, logo and creation time for every
+// tracked token still without them (asset_info, infoBatch tokens per request,
+// several at a time), and each token's minting policy (script_info,
+// policy.go). Every batch that arrives is kept; a batch that fails is asked
+// for again on the next try (every interval), with only the tokens still
+// missing. Prices work meanwhile.
 func (t *Tracker) loadInfo(ctx context.Context) {
 	t.mu.RLock()
-	act := t.tracked()
-	t.mu.RUnlock()
-	if len(act) == 0 {
-		return
-	}
-	var infos []koios.AssetInfo
-	for start := 0; start < len(act); start += 25 {
-		end := min(start+25, len(act))
-		assets := make([]koios.Asset, 0, end-start)
-		for _, s := range act[start:end] {
-			assets = append(assets, s.token.Asset)
-		}
-		batch, err := t.client.AssetInfos(ctx, assets)
-		if err != nil {
-			if !errors.Is(err, context.Canceled) {
-				t.log.Printf("Could not load token supply and logos: %v (trying again in %s)", err, t.interval)
-			}
-			return
-		}
-		infos = append(infos, batch...)
-	}
-	seen := map[string]bool{}
+	var missing []*tokenState
 	var policies []string
-	for _, s := range act {
-		if p := s.token.Asset.PolicyID; !seen[p] {
+	seen := map[string]bool{}
+	for _, s := range t.tracked() {
+		if !s.infoDone {
+			missing = append(missing, s)
+		}
+		if p := s.token.Asset.PolicyID; s.mint == nil && !seen[p] {
 			seen[p] = true
 			policies = append(policies, p)
 		}
 	}
+	t.mu.RUnlock()
+
+	failed := 0
+	batches := (len(missing) + infoBatch - 1) / infoBatch
+	koios.Parallel(ctx, batches, t.client.Workers(), func(i int) error {
+		part := missing[i*infoBatch : min(i*infoBatch+infoBatch, len(missing))]
+		assets := make([]koios.Asset, len(part))
+		for k, s := range part {
+			assets[k] = s.token.Asset
+		}
+		infos, err := t.client.AssetInfos(ctx, assets)
+		t.mu.Lock()
+		defer t.mu.Unlock()
+		if err != nil {
+			failed++
+			return nil // the others go on; these are asked for again next time
+		}
+		for _, s := range part {
+			s.infoDone = true // answered, even if Koios knows nothing about it
+			for _, info := range infos {
+				if s.token.Asset.PolicyID == info.PolicyID && s.token.Asset.AssetName == info.AssetName {
+					applyInfo(s, info)
+				}
+			}
+		}
+		return nil
+	})
 	mints, err := t.readPolicies(ctx, policies)
 	if err != nil && !errors.Is(err, context.Canceled) {
 		t.log.Printf("Could not read minting policies: %v (trying again in %s)", err, t.interval)
@@ -54,40 +71,41 @@ func (t *Tracker) loadInfo(ctx context.Context) {
 
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	logos := 0
-	for _, s := range act {
+	for _, s := range t.tracked() {
 		if m := mints[s.token.Asset.PolicyID]; m != nil {
 			s.mint = m
 		}
 	}
-	for _, info := range infos {
-		for _, s := range act {
-			if s.token.Asset.PolicyID != info.PolicyID || s.token.Asset.AssetName != info.AssetName {
-				continue
-			}
-			if n, ok := new(big.Int).SetString(info.TotalSupply, 10); ok {
-				s.supply = n
-			}
-			s.info.Fingerprint = info.Fingerprint
-			if info.CreationTime > 0 {
-				created := time.Unix(info.CreationTime, 0).UTC()
-				s.info.Created = &created
-			}
-			if reg := info.TokenRegistry; reg != nil {
-				if reg.Ticker != "" {
-					s.quote.Ticker = reg.Ticker
-				}
-				s.info.Description = strings.TrimSpace(reg.Description)
-				s.info.Website = safeURL(reg.URL)
-				if png, err := base64.StdEncoding.DecodeString(reg.Logo); err == nil && len(png) > 0 {
-					s.logo = png
-					logos++
-				}
-			}
+	t.infoReady = failed == 0 && err == nil
+	if failed > 0 && ctx.Err() == nil {
+		t.log.Printf("Token details: %d of %d requests failed, asking for those tokens again in %s", failed, batches, t.interval)
+	} else if len(missing) > 0 {
+		t.log.Printf("Token details loaded for %d tokens", len(missing))
+	}
+}
+
+// applyInfo keeps one token's asset_info: total supply, fingerprint,
+// creation time and, from the token registry, ticker, description, website
+// and logo. Call with t.mu held.
+func applyInfo(s *tokenState, info koios.AssetInfo) {
+	if n, ok := new(big.Int).SetString(info.TotalSupply, 10); ok {
+		s.supply = n
+	}
+	s.info.Fingerprint = info.Fingerprint
+	if info.CreationTime > 0 {
+		created := time.Unix(info.CreationTime, 0).UTC()
+		s.info.Created = &created
+	}
+	if reg := info.TokenRegistry; reg != nil {
+		if reg.Ticker != "" {
+			s.quote.Ticker = reg.Ticker
+		}
+		s.info.Description = strings.TrimSpace(reg.Description)
+		s.info.Website = safeURL(reg.URL)
+		if png, err := base64.StdEncoding.DecodeString(reg.Logo); err == nil && len(png) > 0 {
+			s.logo = png
 		}
 	}
-	t.infoReady = err == nil
-	t.log.Printf("Token details loaded: total supply for %d tokens, %d logos", len(infos), logos)
 }
 
 // safeURL keeps a registry website only if it is a plain http(s) link, so a

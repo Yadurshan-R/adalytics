@@ -62,7 +62,7 @@ Every function in `internal/market`, the package that reads the Minswap pools an
 
 | Function | What it does |
 |---|---|
-| `readPools` | Reads transactions with tx_info (50 per request, several requests at a time: KOIOS_PARALLEL, default 8) and returns, for each token, the pool state after each of its transactions, oldest first. Pools of two tokens where one is tracked (NIGHT/USDCx) are merged straight in (`mergeCross`). |
+| `readPools` | Reads transactions with tx_info (25 per request: DEX batches are large, and 50 came to about 500 KB, which Koios often cut off; several requests at a time: KOIOS_PARALLEL, default 8) and returns, for each token, the pool state after each of its transactions, oldest first. Pools of two tokens where one is tracked (NIGHT/USDCx) are merged straight in (`mergeCross`). |
 | `merge` | Adds pool states to a token's history (skipping ones it already has), keeps the history in chain order and rebuilds prices, volume and trades. It returns how many states were new. Call with t.mu held. |
 | `rebuild` | Works out a token's price points, volume and trades from its pool history, drops history older than the kept span (keeping the last state before it, so the price at the start is known) and updates the quote from the newest pool state. A trade is the change from one pool state to the next; the oldest state loaded (just after a start only the newest hour is read) has none before it, but its own transaction's fills still count as trades. Each state's chart point comes from `pointOf`: its volume is its trades added up, so the list, the activity box and the candles show the same volume, and its order prices make the candle wicks. A pool read from the chain takes its decimals from `withDecimals`. Call with t.mu held. |
 

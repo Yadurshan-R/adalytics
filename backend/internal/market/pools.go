@@ -10,7 +10,12 @@ import (
 	"cardano-analytics/internal/minswap"
 )
 
-// readPools reads transactions with tx_info (50 per request, several requests
+// txInfoBatch is how many transactions one tx_info request reads. DEX batch
+// transactions are large (every order's inputs and datums): 50 came to about
+// 500 KB and Koios often cut the connection before the end.
+const txInfoBatch = 25
+
+// readPools reads transactions with tx_info (txInfoBatch per request, several requests
 // at a time: KOIOS_PARALLEL) and returns, for each token, the pool state after each of its
 // transactions, oldest first.
 func (t *Tracker) readPools(ctx context.Context, txs []koios.ListedTx, progress func(done, total int)) (map[*tokenState][]poolState, error) {
@@ -19,11 +24,11 @@ func (t *Tracker) readPools(ctx context.Context, txs []koios.ListedTx, progress 
 		byLP[s.lp.AssetName] = s
 	}
 
-	batches := make([][]koios.Tx, (len(txs)+49)/50)
+	batches := make([][]koios.Tx, (len(txs)+txInfoBatch-1)/txInfoBatch)
 	var mu sync.Mutex
 	done := 0
 	err := koios.Parallel(ctx, len(batches), t.client.Workers(), func(i int) error {
-		start, end := i*50, min(i*50+50, len(txs))
+		start, end := i*txInfoBatch, min(i*txInfoBatch+txInfoBatch, len(txs))
 		hashes := make([]string, 0, end-start)
 		for _, tx := range txs[start:end] {
 			hashes = append(hashes, tx.TxHash)

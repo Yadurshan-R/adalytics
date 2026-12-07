@@ -52,7 +52,7 @@ func (t *Tracker) vyfiPools(ctx context.Context) map[string]vyfi.Pool {
 		return b.pools
 	}
 	if b.list == nil {
-		client := &http.Client{Timeout: 20 * time.Second}
+		client := &http.Client{Timeout: 45 * time.Second} // the API sends every pool at once and can be slow
 		b.list = func(ctx context.Context) ([]vyfi.Pool, error) { return vyfi.Fetch(ctx, client) }
 	}
 	pools, listed, err := t.deepVyFiPools(ctx)

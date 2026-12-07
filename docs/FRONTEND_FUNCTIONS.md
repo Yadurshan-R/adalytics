@@ -58,7 +58,7 @@ Every function in the Vue website except the chart (see [CHART_FUNCTIONS.md](CHA
 
 | Function | What it does |
 |---|---|
-| (template) | "Loading", a percentage and a bar: the first load reads only the newest hour, so prices are live quickly. The rest of the 24 hours then loads under a plain "Loading 24 hours" bar above the token list. |
+| (template) | Only "Loading", a big percentage and a bar, in the middle of the page; the list page hides its tabs and search meanwhile. The first load reads only the newest hour, so prices are live quickly. The rest of the 24 hours then loads under a plain "Loading 24 hours" bar above the token list. |
 | `count` | The number next to a step, e.g. "1,200 / 3,400". Steps not started yet, and the details step, show nothing. |
 
 ## `src/components/ActivityBox.vue`

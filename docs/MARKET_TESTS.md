@@ -115,6 +115,12 @@ Every test in `internal/market`, file by file. Run them with `go test ./internal
 | `TestFillsRealBatchUnsure` | The real batch changed so the pairing is uncertain (an order for another pool, a payout no order names, an order without a datum) is not split. |
 | `TestReadOrder` | Reads the receiver and the pool from a real order's datum. |
 
+## `internal/market/details_test.go`
+
+| Function | What it does |
+|---|---|
+| `TestDetailsLoadAgainAfterAFailure` | Koios fails the first asset_info request: nothing is kept as loaded, and the next try reads the token's logo and creation time. |
+
 ## `internal/market/fills_test.go`
 
 | Function | What it does |

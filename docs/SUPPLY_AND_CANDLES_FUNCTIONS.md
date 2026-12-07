@@ -6,7 +6,8 @@ The part of `internal/market` that works out a token's supply and decimals, and 
 
 | Function | What it does |
 |---|---|
-| `loadInfo` | Reads total supply, ticker and logo for every tracked token with asset_info, and each minting policy with script_info, 25 tokens per request. If it fails, prices still work and it is tried again next minute. |
+| `loadInfo` | Reads total supply, ticker, logo and creation time with asset_info for every tracked token still without them, 5 tokens per request (logos made 25 tokens about 1 MB, which Koios often cut off), several at a time, and each minting policy with script_info. Every batch that arrives is kept; one that fails is asked for again on the next try, with only the tokens still missing. Prices work meanwhile. |
+| `applyInfo` | Keeps one token's asset_info: supply, fingerprint, creation time and, from the token registry, ticker, description, website and logo. |
 | `safeURL` | Keeps a registry website only if it is a plain http(s) link, so a token's metadata cannot put another kind of link on the page. |
 
 ## `internal/market/tokens.go`

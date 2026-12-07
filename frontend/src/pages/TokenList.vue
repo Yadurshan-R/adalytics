@@ -91,7 +91,7 @@ const emptyText = computed(() => {
 <template>
   <section>
     <h1 class="sr-only">Cardano Tokens</h1>
-    <ListToolbar :views="VIEWS" :view="view" v-model:query="query" @update:view="setView" />
+    <ListToolbar v-if="!(history.loading && !error)" :views="VIEWS" :view="view" v-model:query="query" @update:view="setView" />
 
     <p v-if="error" class="notice" role="alert">{{ error }}</p>
     <LoadingProgress v-if="history.loading && !error" :loading="history.loading" />

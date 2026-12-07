@@ -46,18 +46,18 @@ func TestBackfillSeveralPages(t *testing.T) {
 	if len(lists) != 3 {
 		t.Fatalf("asked for %d pages of the list, want 3", len(lists))
 	}
-	if want := n / 50; read != want {
-		t.Errorf("%d tx_info requests, want %d (50 transactions each)", read, want)
+	if want := n / txInfoBatch; read != want {
+		t.Errorf("%d tx_info requests, want %d (%d transactions each)", read, want, txInfoBatch)
 	}
-	// Page 1 needs 20 tx_info requests; page 2's list must be asked for before
-	// all of them are done.
+	// Page 1 needs 1,000 / txInfoBatch tx_info requests; page 2's list must be
+	// asked for before all of them are done.
 	firstPageReads := 0
 	for _, c := range calls[lists[0]:lists[1]] {
 		if c == "/tx_info" {
 			firstPageReads++
 		}
 	}
-	if firstPageReads >= 20 {
+	if firstPageReads >= koios.TxsPageSize/txInfoBatch {
 		t.Errorf("page 2 was asked for only after all %d reads of page 1: pages are not overlapped", firstPageReads)
 	}
 

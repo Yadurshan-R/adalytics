@@ -28,6 +28,7 @@ type PlutusData struct {
 	Fields      []PlutusData `json:"fields,omitempty"`
 	Int         *json.Number `json:"int,omitempty"`
 	Bytes       *string      `json:"bytes,omitempty"`
+	List        []PlutusData `json:"list,omitempty"` // a bare list, as Danogo stores its tokens
 }
 
 // InlineDatum is the data attached to a UTxO: raw bytes and decoded value.
@@ -53,8 +54,9 @@ type UTxO struct {
 // Ref is the UTxO reference "tx_hash#index".
 func (u UTxO) Ref() string { return fmt.Sprintf("%s#%d", u.TxHash, u.TxIndex) }
 
-// AddressTx is one transaction that touched an address.
-type AddressTx struct {
+// ListedTx is one row of a transaction list (credential_txs): the hash,
+// block height and block time.
+type ListedTx struct {
 	TxHash      string `json:"tx_hash"`
 	BlockHeight int    `json:"block_height"`
 	BlockTime   int64  `json:"block_time"`

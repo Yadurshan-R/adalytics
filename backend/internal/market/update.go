@@ -2,14 +2,16 @@ package market
 
 import (
 	"context"
-	"sort"
 
 	"cardano-analytics/internal/koios"
 )
 
 // update checks the chain tip and, with utxo_info (50 pools per request), which
 // pools were spent (a swap happened) since the previous check. Only then it
-// reads Minswap's transactions since that check and takes the new pool states.
+// lists the pools' transactions since that check (credential_txs, every pool
+// script at once: PoolScripts) and takes the new pool states. Once
+// token/token pools or other DEXes are followed (crosspools.go), it lists them
+// every check, as a swap there spends none of the Minswap ADA pools.
 func (t *Tracker) update(ctx context.Context) {
 	t.mu.RLock()
 	known := t.tracked()
@@ -47,17 +49,14 @@ func (t *Tracker) update(ctx context.Context) {
 	// block from lastCheck on (minus a few blocks of safety margin).
 	since := t.lastCheck - 3
 	t.lastCheck = tip.BlockHeight
-	addresses := map[string]bool{PoolAddress: true}
 	fromHeight, spent := 0, 0
 	t.mu.Lock()
+	cross := len(t.cross) > 0
 	for i, s := range known {
 		if unspent[refs[i]] {
 			continue
 		}
 		spent++
-		if s.address != "" {
-			addresses[s.address] = true
-		}
 		if s.readFrom == 0 {
 			s.readFrom = max(since, s.lastHeight+1)
 		}
@@ -67,14 +66,12 @@ func (t *Tracker) update(ctx context.Context) {
 	}
 	t.mu.Unlock()
 
+	if cross && (fromHeight == 0 || since < fromHeight) {
+		fromHeight = since // token/token pools: everything since the previous check
+	}
 	found := map[*tokenState][]poolState{}
-	if spent > 0 {
-		list := make([]string, 0, len(addresses))
-		for a := range addresses {
-			list = append(list, a)
-		}
-		sort.Strings(list)
-		txs, err := t.client.AddressTxs(ctx, list, fromHeight, nil)
+	if spent > 0 || cross {
+		txs, err := t.client.CredentialTxs(ctx, t.poolScripts(ctx), fromHeight, nil)
 		if err != nil {
 			t.failAll(err)
 			return

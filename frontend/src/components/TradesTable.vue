@@ -44,7 +44,7 @@ const sign = (t, part) => ((t.side === 'buy') === (part === 'token') ? '+' : 'âˆ
       <tbody role="rowgroup">
         <tr role="row" v-for="t in rows" :key="rowKey(t)">
           <td role="cell" class="left muted" :title="new Date(t.time).toLocaleString()">{{ formatAgo(t.time, now) }}</td>
-          <td role="cell" class="left"><span class="side" :class="t.side">{{ t.side === 'buy' ? 'Buy' : 'Sell' }}</span><span v-if="showSize" class="show-sm"><br /><SizeTag :ada="t.amount_ada" class="phone-tag" /></span></td>
+          <td role="cell" class="left"><span class="side" :class="t.side">{{ t.side === 'buy' ? 'Buy' : 'Sell' }}</span><span v-if="t.dex" class="dex">{{ t.dex }}</span><span v-if="showSize" class="show-sm"><br /><SizeTag :ada="t.amount_ada" class="phone-tag" /></span></td>
           <td role="cell" class="left hide-sm num value value-col">
             {{ ada(t.amount_ada) }}<SizeTag v-if="showSize" :ada="t.amount_ada" />
           </td>
@@ -54,9 +54,9 @@ const sign = (t, part) => ((t.side === 'buy') === (part === 'token') ? '+' : 'âˆ
               <span v-else class="logo blank" aria-hidden="true">{{ t.ticker.slice(0, 1) }}</span>
               <span class="num">{{ sign(t, 'token') }}{{ formatAmount(t.amount_token) }}</span><b>{{ t.ticker }}</b>
             </button>
-            <span class="line">
+            <span class="line" :title="t.via ? `Swapped against ${t.via}; this is its value in ADA at the time` : null">
               <span class="logo ada" aria-hidden="true">â‚³</span>
-              <span class="num">{{ sign(t, 'ada') }}{{ Math.round(t.amount_ada).toLocaleString('en-US') }}</span><b>ADA</b>
+              <span class="num">{{ t.via ? 'â‰ˆ' : sign(t, 'ada') }}{{ Math.round(t.amount_ada).toLocaleString('en-US') }}</span><b>{{ t.via ? `ADA in ${t.via}` : 'ADA' }}</b>
             </span>
           </td>
           <td role="cell" class="left hide-sm num">{{ t.pool_share.toFixed(1) }}%</td>
@@ -82,6 +82,7 @@ th { font-size: 12px; font-weight: 500; color: var(--muted); }
 .side { font-size: 13px; font-weight: 600; }
 .side.buy { color: var(--bull); }
 .side.sell { color: var(--bear); }
+.dex { margin-left: 6px; font-size: 12px; color: var(--muted); }
 .value { font-weight: 600; }
 /* Value and Amount each start at their own left edge with room between,
    like Birdeye, so the two numbers do not read as one. */

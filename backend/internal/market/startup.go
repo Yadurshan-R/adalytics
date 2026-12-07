@@ -11,7 +11,7 @@ import (
 // loadHistory is the first load, kept short so the site opens within about
 // two minutes (1 min 46 s measured on 29 Nov 2026):
 //  1. list every Minswap V2 transaction of the last 24 hours plus one hour
-//     of margin (DayReadSpan; address_txs, newest first);
+//     of margin (DayReadSpan; credential_txs, newest first);
 //  2. read the newest hour of them (tx_info): prices, 5m and 1h numbers and
 //     the pool of every token that traded;
 //  3. the current pool of every other token (asset_utxos, 30 per request);
@@ -37,11 +37,11 @@ func (t *Tracker) loadHistory(ctx context.Context) {
 	from := tip.BlockHeight - blocksIn(DayReadSpan)
 	t.setBoot(func(b *bootProgress) { *b = bootProgress{} })
 
-	t.Note("Newest block is %s. Listing every Minswap transaction since block %s (the last 24 hours plus one hour of margin)…",
+	t.Note("Newest block is %s. Listing every DEX pool transaction since block %s (the last 24 hours plus one hour of margin)…",
 		group(float64(tip.BlockHeight)), group(float64(from)))
-	txs, err := t.client.AddressTxs(ctx, []string{PoolAddress}, from, func(rows int) {
+	txs, err := t.client.CredentialTxs(ctx, t.poolScripts(ctx), from, func(rows int) {
 		t.setBoot(func(b *bootProgress) { b.found = rows })
-		t.Note("Listed %s Minswap transactions so far", group(float64(rows)))
+		t.Note("Listed %s pool transactions so far", group(float64(rows)))
 	})
 	if err != nil {
 		t.failAll(err)
@@ -152,7 +152,7 @@ func (t *Tracker) findPools(ctx context.Context, tokens []*tokenState) (map[*tok
 		if prev, ok := out[s]; ok && prev.height >= u.BlockHeight {
 			continue
 		}
-		out[s] = poolState{pool: s.token.withDecimals(p), height: u.BlockHeight, order: chainOrder(u.BlockHeight, 0), address: u.Address, current: true}
+		out[s] = poolState{pool: s.token.withDecimals(p), height: u.BlockHeight, order: chainOrder(u.BlockHeight, 0), current: true}
 	}
 	return out, nil
 }

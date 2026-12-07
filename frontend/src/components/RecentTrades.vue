@@ -121,6 +121,12 @@ const emptyText = computed(() => {
   return `No ${what}${wallet.value ? ' by this wallet' : ''} in the last ${span}.`
 })
 
+// note says where a trade outside the Minswap V2 ADA pool happened: "on
+// Danogo", "with USDCx" (a token/token pool, its ₳ is a value) or both.
+const note = (t) => [t.dex && `on ${t.dex}`, t.via && `${t.side === 'buy' ? 'with' : 'for'} ${t.via}`].filter(Boolean).join(' · ')
+const noteTitle = (t) => t.via
+  ? `Swapped against ${t.via}${t.dex ? ` on ${t.dex}` : ' on Minswap'}; ₳ Amount is its value in ADA at the time`
+  : `Swapped against ADA on ${t.dex}`
 // ₳1,250 for normal amounts, ₳4.35 for small ones.
 function ada(v) {
   return '₳' + v.toLocaleString('en-US', { maximumFractionDigits: v < 100 ? 2 : 0 })
@@ -159,7 +165,7 @@ function ada(v) {
           </template>
           <tr v-for="t in shown" v-else :key="`${t.tx_hash}#${t.fill}`">
             <td class="left muted" :title="new Date(t.time).toLocaleString()">{{ formatAgo(t.time, now) }}</td>
-            <td class="left"><span class="side" :class="t.side">{{ t.side === 'buy' ? 'Buy' : 'Sell' }}</span></td>
+            <td class="left"><span class="side" :class="t.side">{{ t.side === 'buy' ? 'Buy' : 'Sell' }}</span><span v-if="t.via || t.dex" class="via" :title="noteTitle(t)">{{ note(t) }}</span></td>
             <td class="hide-sm num" :title="fullPrice(t.price_ada)">{{ formatPrice(t.price_ada) }}</td>
             <td class="num" :class="{ big: isBig(t) }">
               {{ ada(t.amount_ada) }}<SizeTag :ada="t.amount_ada" />
@@ -186,43 +192,4 @@ function ada(v) {
   </section>
 </template>
 
-<style scoped>
-.trades { margin-top: 32px; }
-.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
-h2 { font-size: 18px; font-weight: 700; margin: 0; }
-.filters { display: flex; gap: 2px; font-size: 13px; }
-.filters button { height: 30px; padding: 0 10px; border: 0; border-radius: 4px; background: none; color: var(--subtle); font: inherit; font-weight: 500; cursor: pointer; }
-.filters button:hover { background: var(--btn-hover); color: var(--text); }
-.filters button[aria-pressed="true"] { color: var(--accent); }
-.filters button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.note { margin: 0; padding: 24px 0; }
-.cut { margin: 12px 0 0; font-size: 13px; }
-
-.wrap { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; }
-th, td { padding: 11px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); font-size: 14px; }
-th { font-size: 12px; font-weight: 600; color: var(--muted); border-top: 1px solid var(--line); }
-.left { text-align: left; }
-.side { font-size: 13px; font-weight: 600; }
-.side.buy { color: var(--bull); }
-.side.sell { color: var(--bear); }
-.big { font-weight: 600; }
-
-.link-col { width: 36px; padding-inline: 4px; }
-.tx { display: inline-flex; padding: 4px; border-radius: 6px; color: var(--muted); }
-.tx:hover { color: var(--fg); background: var(--chip); }
-.tx:focus-visible { outline: 2px solid var(--fg); outline-offset: 1px; }
-.tx svg { width: 14px; height: 14px; fill: currentColor; }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.more { display: block; width: 100%; margin-top: 12px; padding: 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-.more:hover { background: var(--btn-hover); }
-
-.skeleton i { display: inline-block; height: 14px; border-radius: 6px; background: linear-gradient(90deg, var(--line), var(--shimmer), var(--line)); background-size: 200% 100%; animation: shimmer 1.4s infinite; }
-@keyframes shimmer { to { background-position: -200% 0; } }
-@media (prefers-reduced-motion: reduce) { .skeleton i { animation: none; } }
-
-@media (max-width: 700px) {
-  .hide-sm { display: none; }
-  th, td { padding: 11px 4px; }
-}
-</style>
+<style scoped src="./RecentTrades.css"></style>

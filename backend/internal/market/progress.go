@@ -106,7 +106,7 @@ func (t *Tracker) bootLoading() *Loading {
 	var pct float64
 	switch b.step {
 	case 0:
-		pct = 19 * frac(b.found, 3*koios.AddressTxsPageSize) // about 3 pages a day
+		pct = 19 * frac(b.found, 3*koios.TxsPageSize) // a rough guess of the list size; held at 19% if it is longer
 	case 1:
 		pct = 20 + 15*frac(b.read, b.found)
 	case 2:

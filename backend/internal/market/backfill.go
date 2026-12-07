@@ -57,7 +57,7 @@ func (t *Tracker) backfill(ctx context.Context) {
 	// The next page's list is fetched while this page's transactions are read
 	// (fetchPage), so no time is lost between pages.
 	next := t.fetchPage(ctx, from, 0)
-	for offset := 0; ; offset += koios.AddressTxsPageSize {
+	for offset := 0; ; offset += koios.TxsPageSize {
 		page := <-next
 		for page.err != nil {
 			if ctx.Err() != nil {
@@ -70,10 +70,10 @@ func (t *Tracker) backfill(ctx context.Context) {
 			page = <-t.fetchPage(ctx, from, offset)
 		}
 		rows := page.rows
-		if len(rows) == koios.AddressTxsPageSize {
-			next = t.fetchPage(ctx, from, offset+koios.AddressTxsPageSize)
+		if len(rows) == koios.TxsPageSize {
+			next = t.fetchPage(ctx, from, offset+koios.TxsPageSize)
 		}
-		var todo []koios.AddressTx
+		var todo []koios.ListedTx
 		for _, r := range rows {
 			if r.BlockHeight >= skipFrom || seen[r.TxHash] {
 				continue
@@ -105,7 +105,7 @@ func (t *Tracker) backfill(ctx context.Context) {
 		loaded := int(t.now().Sub(t.coveredFrom) / (24 * time.Hour))
 		t.mu.Unlock()
 
-		if len(rows) < koios.AddressTxsPageSize {
+		if len(rows) < koios.TxsPageSize {
 			break
 		}
 		if loaded > lastDays && loaded < days {
@@ -129,7 +129,7 @@ func (t *Tracker) finishHistory(target time.Time) {
 
 // historyPage is one page of the list of Minswap transactions, or why it failed.
 type historyPage struct {
-	rows []koios.AddressTx
+	rows []koios.ListedTx
 	err  error
 }
 
@@ -138,7 +138,7 @@ type historyPage struct {
 func (t *Tracker) fetchPage(ctx context.Context, from, offset int) <-chan historyPage {
 	out := make(chan historyPage, 1) // buffered: never blocks if nobody reads it
 	go func() {
-		rows, err := t.client.AddressTxsPage(ctx, []string{PoolAddress}, from, offset)
+		rows, err := t.client.CredentialTxsPage(ctx, t.poolScripts(ctx), from, offset)
 		out <- historyPage{rows, err}
 	}()
 	return out

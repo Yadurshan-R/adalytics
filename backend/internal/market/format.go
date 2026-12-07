@@ -1,10 +1,14 @@
 package market
 
 import (
+	"encoding/hex"
 	"fmt"
 	"math"
 	"math/big"
 	"strings"
+	"unicode"
+
+	"cardano-analytics/internal/koios"
 )
 
 // scaled turns an amount in the smallest unit into whole units, e.g.
@@ -60,4 +64,33 @@ func group(v float64) string {
 		b.WriteRune(c)
 	}
 	return b.String()
+}
+
+// assetLabel is how the other side of a token/token trade is shown: the
+// ticker of a tracked token, else the asset name when it is readable text,
+// else the start of its policy ID.
+func assetLabel(a koios.Asset, s *tokenState) string {
+	if s != nil {
+		return s.token.Ticker
+	}
+	if b, err := hex.DecodeString(a.AssetName); err == nil && len(b) > 0 {
+		// CIP-68 fungible tokens start with the 4-byte label 0014df10.
+		if len(b) > 4 && strings.HasPrefix(a.AssetName, "0014df10") {
+			b = b[4:]
+		}
+		ok := true
+		for _, r := range string(b) {
+			if !unicode.IsPrint(r) || r > unicode.MaxASCII {
+				ok = false
+				break
+			}
+		}
+		if ok {
+			return string(b)
+		}
+	}
+	if len(a.PolicyID) >= 8 {
+		return a.PolicyID[:8]
+	}
+	return a.PolicyID
 }

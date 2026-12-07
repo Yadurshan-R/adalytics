@@ -44,8 +44,8 @@ Every function in the Go backend except the market package (see [MARKET_FUNCTION
 | `Tip` | Returns the newest block Koios knows about: its height and time. |
 | `UTxOInfo` | Looks up UTxOs by reference ("tx_hash#index") and says if each is spent. |
 | `PoolUTxOs` | Returns the unspent outputs at address that hold any of the given assets. Each Minswap pool holds its own LP token, so asking for the LP tokens at the pool address returns exactly those pools, traded recently or not. Requests are split so each body stays under Koios's size limit, and run several at a time (Workers). |
-| `AddressTxsPage` | Returns one page of the transactions that touched the addresses from a block height on, newest first. |
-| `AddressTxs` | Lists every transaction that touched the addresses from a block height on (newest first). Koios returns at most 1000 rows per page, so it pages through; progress, if set, is called after each page. |
+| `CredentialTxsPage` | Returns one page of the transactions of the payment credentials (pool scripts) from a block height on, newest first. Listing by script finds a DEX's pools at every address. |
+| `CredentialTxs` | Lists every transaction of the pool scripts from a block height on (newest first). Koios returns at most 1000 rows per page, so it pages through; progress, if set, is called after each page. |
 | `AssetInfos` | Returns supply and registry details for several tokens in one request. |
 | `ScriptInfos` | Reads scripts by hash, 25 per call. A token's policy ID is the hash of its minting script, so this tells whether more can be minted. |
 | `TxInfo` | Returns transactions with their inputs and outputs, assets and inline datums. The inputs show which wallets' orders a batch swapped. |
@@ -115,6 +115,11 @@ Every function in the Go backend except the market package (see [MARKET_FUNCTION
 | Function | What it does |
 |---|---|
 | `New` | Builds the HTTP handler with every API route (tokens, chart, trades, whales, wallets, activity, logo, health). Each route only reads from the Tracker's memory, so it answers instantly and never calls Koios. |
+
+## `internal/api/helpers.go`
+
+| Function | What it does |
+|---|---|
 | `candleChart` | Answers a candlestick chart at one candle size (`?type=candles&size=1h`), with all the history loaded so far. |
 | `validWallet` | Checks a wallet looks like a mainnet stake address (stake1…) or payment address (addr1…): lowercase letters and digits only. |
 | `writeJSON` | Sends v as JSON with the given HTTP status, and tells the browser not to cache it, so prices are always fresh. |

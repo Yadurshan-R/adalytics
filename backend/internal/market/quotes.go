@@ -1,6 +1,7 @@
 package market
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"sort"
@@ -10,31 +11,33 @@ import (
 
 // Quote is what the API returns for one token.
 type Quote struct {
-	Rank         int        `json:"rank"`
-	ID           string     `json:"id"` // unique, used in page addresses and API paths
-	Ticker       string     `json:"ticker"`
-	Name         string     `json:"name"`
-	PolicyID     string     `json:"policy_id"`
-	AssetName    string     `json:"asset_name"`
-	Status       string     `json:"status"` // "loading", "live" or "error"
-	Error        string     `json:"error,omitempty"`
-	PriceADA     float64    `json:"price_ada"`
-	PriceUSD     float64    `json:"price_usd,omitempty"` // via the USDM pool; 0 if unknown
-	Change1h     float64    `json:"change_1h"`
-	Change24h    float64    `json:"change_24h"`
-	Change7d     *float64   `json:"change_7d,omitempty"` // only once 7 days of history are loaded
-	Volume24hADA float64    `json:"volume_24h_ada"`
-	TotalSupply  float64    `json:"total_supply,omitempty"` // whole tokens given out (issued)
-	FDVADA       float64    `json:"fdv_ada,omitempty"`      // price × total supply
-	HasLogo      bool       `json:"has_logo"`
-	Sparkline    []float64  `json:"sparkline"`              // prices over the last 24h (hourly), oldest first
-	Sparkline7d  []float64  `json:"sparkline_7d,omitempty"` // prices over the last 7 days (every 2 hours), once loaded
-	ReserveADA   float64    `json:"reserve_ada"`
-	ReserveToken float64    `json:"reserve_token"`
-	Decimals     int        `json:"decimals"`
-	PoolUTxO     string     `json:"pool_utxo,omitempty"`
-	LastSwap     *time.Time `json:"last_swap,omitempty"`
-	UpdatedAt    *time.Time `json:"updated_at,omitempty"`
+	Rank         int                `json:"rank"`
+	ID           string             `json:"id"` // unique, used in page addresses and API paths
+	Ticker       string             `json:"ticker"`
+	Name         string             `json:"name"`
+	PolicyID     string             `json:"policy_id"`
+	AssetName    string             `json:"asset_name"`
+	Status       string             `json:"status"` // "loading", "live" or "error"
+	Error        string             `json:"error,omitempty"`
+	PriceADA     float64            `json:"price_ada"`
+	PriceUSD     float64            `json:"price_usd,omitempty"` // via the USDM pool; 0 if unknown
+	Change1h     float64            `json:"change_1h"`
+	Change24h    float64            `json:"change_24h"`
+	Change7d     *float64           `json:"change_7d,omitempty"` // only once 7 days of history are loaded
+	Volume24hADA float64            `json:"volume_24h_ada"`
+	VolumeByDEX  map[string]float64 `json:"volume_24h_by_dex,omitempty"`  // the 24h volume split by DEX ("Minswap V2", "Danogo")
+	VolumeByPair map[string]float64 `json:"volume_24h_by_pair,omitempty"` // and by DEX and other side ("Danogo ADA"), for volumecheck
+	TotalSupply  float64            `json:"total_supply,omitempty"`       // whole tokens given out (issued)
+	FDVADA       float64            `json:"fdv_ada,omitempty"`            // price × total supply
+	HasLogo      bool               `json:"has_logo"`
+	Sparkline    []float64          `json:"sparkline"`              // prices over the last 24h (hourly), oldest first
+	Sparkline7d  []float64          `json:"sparkline_7d,omitempty"` // prices over the last 7 days (every 2 hours), once loaded
+	ReserveADA   float64            `json:"reserve_ada"`
+	ReserveToken float64            `json:"reserve_token"`
+	Decimals     int                `json:"decimals"`
+	PoolUTxO     string             `json:"pool_utxo,omitempty"`
+	LastSwap     *time.Time         `json:"last_swap,omitempty"`
+	UpdatedAt    *time.Time         `json:"updated_at,omitempty"`
 
 	// The last 24 hours of trades (MinTradeADA and up).
 	Trades24h     int      `json:"trades_24h"`
@@ -52,23 +55,6 @@ type Quote struct {
 	Website     string     `json:"website,omitempty"`
 	PolicyState string     `json:"policy_state,omitempty"` // "locked", "open", "script" or "unknown" (policy.go)
 }
-
-// Trade is one swap against a token's pool, worked out from how the pool's
-// reserves changed. Minswap fills orders in batches, so a trade can be several
-// orders filled in the same transaction.
-type Trade struct {
-	Time        time.Time `json:"time"`
-	Side        string    `json:"side"`         // "buy" (ADA in, token out) or "sell"
-	PriceADA    float64   `json:"price_ada"`    // ADA paid or received per whole token
-	AmountADA   float64   `json:"amount_ada"`   // ADA in or out of the pool
-	AmountToken float64   `json:"amount_token"` // whole tokens out of or into the pool
-	TxHash      string    `json:"tx_hash"`
-	Fill        int       `json:"fill"`             // which order in the transaction: one wallet can have two in one batch
-	Wallet      string    `json:"wallet,omitempty"` // stake address of the trader; "" if not known
-}
-
-// MaxTrades is the most recent trades the API returns for one token.
-const MaxTrades = 50
 
 // Quotes returns the top TopN tokens ranked by 24h trading volume. Only tokens
 // with a Minswap pool holding at least MinPoolADA are ranked; tokens that did
@@ -95,6 +81,11 @@ func (t *Tracker) Quotes() []Quote {
 				traders[tr.Wallet] = true
 			}
 			q.Trades24h++
+			if q.VolumeByDEX == nil {
+				q.VolumeByDEX, q.VolumeByPair = map[string]float64{}, map[string]float64{}
+			}
+			q.VolumeByDEX[cmp.Or(tr.DEX, "Minswap V2")] += tr.AmountADA
+			q.VolumeByPair[cmp.Or(tr.DEX, "Minswap V2")+" "+cmp.Or(tr.Via, "ADA")] += tr.AmountADA
 			if tr.Side == "buy" {
 				q.Buys24h++
 				q.BuyVol24hADA += tr.AmountADA
@@ -190,31 +181,6 @@ func (t *Tracker) Chart(id, rangeKey string, candlesticks bool) (Quote, Range, [
 		return s.quote, r, bucket(s.points, now.Add(-r.Span), now, r.Interval), nil, nil
 	}
 	return Quote{}, r, nil, nil, fmt.Errorf("unknown token %q", id)
-}
-
-// Trades returns a token's most recent trades of the last 24 hours, newest
-// first, at most limit (and never more than MaxTrades).
-func (t *Tracker) Trades(id string, limit int) (Quote, []Trade, error) {
-	if limit <= 0 || limit > MaxTrades {
-		limit = MaxTrades
-	}
-	t.mu.RLock()
-	defer t.mu.RUnlock()
-	cut := t.now().Add(-24 * time.Hour)
-	for _, s := range t.states {
-		if !strings.EqualFold(s.slug, id) {
-			continue
-		}
-		out := []Trade{}
-		for i := len(s.trades) - 1; i >= 0 && len(out) < limit; i-- {
-			if s.trades[i].Time.Before(cut) {
-				break
-			}
-			out = append(out, s.trades[i])
-		}
-		return s.quote, out, nil
-	}
-	return Quote{}, nil, fmt.Errorf("unknown token %q", id)
 }
 
 // Logo returns a token's PNG logo from the token registry, if it has one.

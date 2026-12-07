@@ -29,16 +29,19 @@ func (c *Client) UTxOInfo(ctx context.Context, refs []string) ([]UTxO, error) {
 	return out, err
 }
 
-// PoolUTxOs returns the unspent outputs at address that hold any of the given
-// assets. Each Minswap pool holds its own LP token, so asking for the LP tokens
-// at the pool address returns exactly those pools, traded recently or not.
+// PoolUTxOs returns the unspent outputs at address ("" for any address) that
+// hold any of the given assets. Each Minswap pool holds its own LP token, so
+// asking for the LP tokens at the pool address returns exactly those pools,
+// traded recently or not; a pool NFT finds its pool wherever it is.
 // Requests are split so each body stays under Koios's size limit, and run
 // several at a time (Workers).
 func (c *Client) PoolUTxOs(ctx context.Context, address string, assets []Asset, progress func(done, total int)) ([]UTxO, error) {
 	const perRequest = 30 // 30 LP tokens make a body of about 3.9 KB
 	q := url.Values{}
 	q.Set("select", "tx_hash,tx_index,address,value,block_height,block_time,asset_list,inline_datum")
-	q.Set("address", "eq."+address)
+	if address != "" { // "" looks at every address
+		q.Set("address", "eq."+address)
+	}
 	batches := (len(assets) + perRequest - 1) / perRequest
 	found := make([][]UTxO, batches)
 	var mu sync.Mutex
@@ -72,31 +75,33 @@ func (c *Client) PoolUTxOs(ctx context.Context, address string, assets []Asset, 
 	return all, nil
 }
 
-// AddressTxsPageSize is the most rows Koios returns in one page.
-const AddressTxsPageSize = 1000
+// TxsPageSize is the most rows Koios returns in one page.
+const TxsPageSize = 1000
 
-// AddressTxsPage returns one page of the transactions that touched the
-// addresses from a block height on, newest first.
-func (c *Client) AddressTxsPage(ctx context.Context, addresses []string, afterBlockHeight, offset int) ([]AddressTx, error) {
-	body := map[string]any{"_addresses": addresses, "_after_block_height": afterBlockHeight}
+// CredentialTxsPage returns one page of the transactions that touched any
+// address of the payment credentials (script hashes) from a block height on,
+// newest first. A DEX's pools can sit at many addresses (the same script with
+// different staking parts); listing by script finds them all.
+func (c *Client) CredentialTxsPage(ctx context.Context, credentials []string, afterBlockHeight, offset int) ([]ListedTx, error) {
+	body := map[string]any{"_payment_credentials": credentials, "_after_block_height": afterBlockHeight}
 	q := url.Values{}
 	q.Set("order", "block_height.desc,tx_hash.asc")
-	q.Set("limit", strconv.Itoa(AddressTxsPageSize))
+	q.Set("limit", strconv.Itoa(TxsPageSize))
 	q.Set("offset", strconv.Itoa(offset))
-	var rows []AddressTx
-	err := c.do(ctx, c.http, http.MethodPost, "/address_txs?"+q.Encode(), body, &rows)
+	var rows []ListedTx
+	err := c.do(ctx, c.http, http.MethodPost, "/credential_txs?"+q.Encode(), body, &rows)
 	return rows, err
 }
 
-// AddressTxs lists every transaction that touched the addresses from a block
-// height on (newest first). Koios returns at most 1000 rows per page, so it
-// pages through; progress, if set, is called after each page.
-func (c *Client) AddressTxs(ctx context.Context, addresses []string, afterBlockHeight int, progress func(rows int)) ([]AddressTx, error) {
-	const page = AddressTxsPageSize
-	var all []AddressTx
+// CredentialTxs lists every transaction of the payment credentials from a
+// block height on (newest first). Koios returns at most 1000 rows per page,
+// so it pages through; progress, if set, is called after each page.
+func (c *Client) CredentialTxs(ctx context.Context, credentials []string, afterBlockHeight int, progress func(rows int)) ([]ListedTx, error) {
+	const page = TxsPageSize
+	var all []ListedTx
 	seen := map[string]bool{}
 	for offset := 0; ; offset += page {
-		rows, err := c.AddressTxsPage(ctx, addresses, afterBlockHeight, offset)
+		rows, err := c.CredentialTxsPage(ctx, credentials, afterBlockHeight, offset)
 		if err != nil {
 			return nil, err
 		}

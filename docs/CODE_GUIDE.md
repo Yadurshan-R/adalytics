@@ -4,6 +4,7 @@ This guide explains how Adalytics is built. Read it to see how the pieces fit to
 
 - [Backend functions](BACKEND_FUNCTIONS.md): the Go backend and its tests
 - [Market functions](MARKET_FUNCTIONS.md): the market package (prices, history, candles)
+- [DEX functions](DEX_FUNCTIONS.md): pools of two tokens and other DEXes (Minswap V1 and Stable, Danogo, SundaeSwap, WingRiders, VyFinance) in each token's volume
 - [Supply and candle functions](SUPPLY_AND_CANDLES_FUNCTIONS.md): supply, decimals, chart points and candles
 - [Market tests](MARKET_TESTS.md): the market package's tests
 - [Frontend functions](FRONTEND_FUNCTIONS.md): the Vue website
@@ -24,7 +25,7 @@ The app has two parts that run side by side:
 
 ```mermaid
 flowchart LR
-    K[Koios API<br/>Cardano blockchain data] -->|tx_info, address_txs,<br/>asset_utxos, asset_info| T[Tracker<br/>backend/internal/market]
+    K[Koios API<br/>Cardano blockchain data] -->|tx_info, credential_txs,<br/>asset_utxos, asset_info| T[Tracker<br/>backend/internal/market]
     T -->|keeps prices, trades<br/>and history in memory| A[API<br/>backend/internal/api]
     A -->|/api/tokens<br/>/api/tokens/id/chart<br/>/api/tokens/id/trades| F[Website<br/>frontend]
 ```
@@ -41,7 +42,7 @@ Everything the backend does is written to its terminal, one line each: `api` for
 
 ### How a price is worked out
 
-Each Minswap pool holds ADA and one token. The price is the ratio of the two: if a pool holds 2,000,000 ADA and 744,260,765 SNEK, one SNEK costs about ₳0.0027. When someone swaps, the pool's amounts change. ADA going in and tokens coming out is a buy; the other way round is a sell. That is how the trades list is built (`tradeFrom` in `pools.go`).
+Each Minswap pool holds ADA and one token. The price is the ratio of the two: if a pool holds 2,000,000 ADA and 744,260,765 SNEK, one SNEK costs about ₳0.0027. When someone swaps, the pool's amounts change. ADA going in and tokens coming out is a buy; the other way round is a sell. That is how the trades list is built (`tradeFrom` in `pools.go`). A token can also have Minswap pools with another token instead of ADA (NIGHT/USDCx); their swaps count in its trades and volume too, valued in ADA at the token's price at that moment (`crosspools.go`), but its price always comes from its ADA pool.
 
 Minswap does not swap each order on its own: a batcher swaps several people's orders in one transaction, and pays each person back. `fills.go` splits the transaction into one trade per order; the trader is the wallet the payout goes to. Each order's datum names that wallet, which is how orders and payouts are paired (`pairs.go`): Koios lists a transaction's outputs in no fixed order, so their positions cannot be trusted. When one wallet placed several orders, the batcher's own list in the transaction (its batching redeemer) says which output pays which order; it is fetched only for those transactions (`batches.go`). This follows Minswap's own pool validator ([minswap-dex-v2](https://github.com/minswap/minswap-dex-v2)). An order the batcher killed is refunded and is not a trade. When the amounts do not add up for certain, the swap is shown as one trade without a wallet, never with a wrong one.
 
@@ -81,12 +82,27 @@ No file is longer than 300 lines. Each one has one job.
 | `internal/minswap/pool.go` | Reads a Minswap pool and its price from a Koios UTxO |
 | `internal/minswap/order.go` | Reads a Minswap order: which wallet gets its payout, its refund wallet and which pool it is for |
 | `internal/minswap/batch.go` | Reads the batcher's list: which output pays which order |
-| `internal/market/tracker.go` | The Tracker type, its settings and the main loop |
+| `internal/market/tracker.go` | The Tracker type and the main loop |
+| `internal/market/settings.go` | The fixed settings: pool address, first-day span, list size, smallest pool and trade |
+| `internal/market/state.go` | What is kept in memory for each token and each pool state |
 | `internal/market/startup.go` | The first load: the newest hour, then the list opens |
 | `internal/market/day.go` | The rest of the first 24 hours, in the background |
 | `internal/market/backfill.go` | Older history, loaded in the background |
 | `internal/market/update.go` | The check for new swaps every minute |
 | `internal/market/pools.go` | Turns transactions into pool states, prices and trades |
+| `internal/market/crosspools.go` | Pools of two tokens (NIGHT/USDCx): their history and swaps |
+| `internal/market/crosstrades.go` | Those swaps as trades and volume of each token, valued in ADA |
+| `internal/market/crossfills.go` | A batch in a pool of two tokens, split per order with each wallet |
+| `internal/market/dexes.go` | Other DEXes: their pool addresses, and reading their pool outputs |
+| `internal/danogo/pool.go` | Reads a Danogo pool UTxO: reserves without fees, LP supply, pool ID |
+| `internal/sundae/pool.go` | Reads a SundaeSwap V3 or stable pool UTxO the same way |
+| `internal/sundae/order.go` | Reads what a SundaeSwap order offers, from its datum |
+| `internal/sundae/v4.go` | Reads a SundaeSwap V4 pool of two assets |
+| `internal/minswap/v1.go`, `internal/minswap/stable.go` | Read Minswap V1 and Minswap stable pools |
+| `internal/wingriders/pool.go`, `internal/wingriders/order.go` | Read a WingRiders V2 pool and what an order offers |
+| `internal/vyfi/*.go`, `internal/market/vyfi.go` | VyFinance's pool list from its API, and its pools |
+| `internal/market/orderbatches.go` | Splits a SundaeSwap or WingRiders batch into its buy and sell sides |
+| `internal/pooldatum/pooldatum.go` | Small readers the DEX packages share: a token in a datum, an integer, a pool's holdings |
 | `internal/market/fills.go` | Splits a batch of orders into one trade per wallet |
 | `internal/market/pairs.go` | Pairs each order with its own payout, by its wallet or the batcher's list |
 | `internal/market/batches.go` | Fetches the batcher's list for batches where one wallet placed several orders |
@@ -94,7 +110,8 @@ No file is longer than 300 lines. Each one has one job.
 | `internal/market/whales.go` | The big trades across every token, for the Large Trades page |
 | `internal/market/traders.go` | A token's top traders, and one wallet's trades in it |
 | `internal/market/periods.go` | Trading over 5m, 1h, 4h and 24h for the activity box |
-| `internal/market/quotes.go` | What the API reads: token list, charts, trades, logos |
+| `internal/market/quotes.go` | What the API reads: token list, charts, logos |
+| `internal/market/trades.go` | Trades: how a pool change becomes trades, and the trades list |
 | `internal/market/details.go` | Supply, logos and links |
 | `internal/market/reserves.go` | Supply given out: leaves out tokens a protocol pre-minted and holds (Djed) |
 | `internal/market/policy.go` | Whether a token's minting policy is locked or open |
@@ -107,6 +124,7 @@ No file is longer than 300 lines. Each one has one job.
 | `internal/market/tokens.go` | The list of verified tokens (from `tokens.json`), and their decimals when Koios has none |
 | `internal/market/format.go` | Small number and text helpers for the log |
 | `internal/api/server.go` | The API routes |
+| `internal/api/helpers.go` | Small helpers the routes share: candle charts, JSON answers, CORS, wallet checks |
 | `internal/api/logging.go` | Logs every API call with a request ID, and catches crashes |
 | `internal/api/stats.go` | Counts traffic and logs a summary every minute |
 | `internal/api/gzip.go` | Compresses JSON answers so pages load faster |
@@ -162,7 +180,7 @@ No file is longer than 300 lines. Each one has one job.
 | `src/chart/textEditing.js` | The Text tool's box: open, write, cancel |
 | `src/chart/*.test.js` | Frontend tests (Vitest): price step, tool list, drawing tools |
 | `src/components/TradesSection.vue` | The Trades and Top Traders tabs on a token page |
-| `src/components/RecentTrades.vue` | The recent trades table on a token page, with filters and Show more |
+| `src/components/RecentTrades.vue` | The recent trades table on a token page, with filters and Show more (styles in `RecentTrades.css`) |
 | `src/components/TopTraders.vue` | The Top Traders table on a token page |
 | `src/components/TraderCell.vue` | The Trader cell: short address and filter icon |
 | `src/components/WalletCard.vue` | The summary of the trader picked |

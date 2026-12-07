@@ -47,7 +47,7 @@ func TestLoadsHistoryThenFollowsSwaps(t *testing.T) {
 		t.Errorf("sparkline has %d points, want 25 hourly points", len(q.Sparkline))
 	}
 
-	tr.refresh(ctx) // quiet minute: tip + utxo_info only
+	tr.refresh(ctx) // quiet minute: tip + utxo_info, and credential_txs for the SNEK/MIN pool (x1, crosspools.go)
 
 	// A swap happens; next check finds the pool spent and reads only recent blocks.
 	f.mu.Lock()
@@ -94,13 +94,15 @@ func TestLoadsHistoryThenFollowsSwaps(t *testing.T) {
 	// SNEK traded in the last hour, so no pool search (asset_utxos) is needed.
 	// The newest hour is read first (tx_info), the list opens after the token
 	// details (asset_info, script_info), then the rest of the 24 hours is read (tx_info).
-	want := "/tip /address_txs /tx_info /asset_info /script_info /tx_info /tip /utxo_info /tip /utxo_info /address_txs /tx_info"
+	// x1 is a SNEK/MIN pool, so every check also reads Minswap's transactions
+	// since the previous check (credential_txs): a swap there spends no ADA pool.
+	want := "/tip /credential_txs /tx_info /asset_info /script_info /tx_info /tip /utxo_info /credential_txs /tip /utxo_info /credential_txs /tx_info"
 	if got := strings.Join(f.calls, " "); got != want {
 		t.Errorf("requests:\n got  %s\n want %s", got, want)
 	}
-	// History from 25 hours back; the live read only from the previous check.
-	if len(f.queries) != 2 || f.queries[0] != "14025500" || f.queries[1] != "14029997" {
-		t.Errorf("address_txs from heights %v, want [14025500 14029997]", f.queries)
+	// History from 25 hours back; the live reads only from the previous check.
+	if len(f.queries) != 3 || f.queries[0] != "14025500" || f.queries[1] != "14029997" || f.queries[2] != "14029997" {
+		t.Errorf("credential_txs from heights %v, want [14025500 14029997 14029997]", f.queries)
 	}
 }
 
@@ -142,7 +144,7 @@ func TestTokenWithoutPoolIsLeftOut(t *testing.T) {
 	if q := tr.Quotes(); len(q) != 0 {
 		t.Fatalf("a token without a Minswap pool should not be listed: %+v", q)
 	}
-	if got := strings.Join(f.calls, " "); got != "/tip /address_txs /asset_utxos" {
+	if got := strings.Join(f.calls, " "); got != "/tip /credential_txs /asset_utxos" {
 		t.Errorf("requests: %s", got)
 	}
 }

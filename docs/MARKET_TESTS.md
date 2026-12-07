@@ -1,6 +1,6 @@
 # Market tests
 
-Every test in `internal/market`, file by file. Run them with `go test ./internal/market/` from `backend/`. They use a fake Koios server, so they need no internet and no API token. The functions they check are in [MARKET_FUNCTIONS.md](MARKET_FUNCTIONS.md) and [SUPPLY_AND_CANDLES_FUNCTIONS.md](SUPPLY_AND_CANDLES_FUNCTIONS.md).
+Every test in `internal/market`, file by file. Run them with `go test ./internal/market/` from `backend/`. They use a fake Koios server, so they need no internet and no API token. The tests for other DEXes and pools of two tokens are in [DEX_FUNCTIONS.md](DEX_FUNCTIONS.md). The functions they check are in [MARKET_FUNCTIONS.md](MARKET_FUNCTIONS.md) and [SUPPLY_AND_CANDLES_FUNCTIONS.md](SUPPLY_AND_CANDLES_FUNCTIONS.md).
 
 ## `internal/market/calendar_test.go`
 
@@ -123,6 +123,11 @@ Every test in `internal/market`, file by file. Run them with `go test ./internal
 | `TestFillsOrderWithoutOwnerKey` | Three more real SNEK swaps whose orders carry no stake key, or the pool's: the trader is the wallet the payout goes to. |
 | `TestFillsRouted` | Two real NIGHT swaps routed through a stablecoin pool (a buy and a sell): NIGHT's own pool change is the wallet's trade. |
 | `TestFillsBatch` | Three wallets in one batch (two buys and a sell) become three trades that add up to the pool's change. |
+
+## `internal/market/fills_split_test.go`
+
+| Function | What it does |
+|---|---|
 | `TestFillsNotSplit` | Transactions that cannot be split for certain give no fills: no inputs, tokens missing, a fee too big, an order without a payout, two orders routed through two pools, payouts paired the wrong way round. |
 | `TestTradesFromFills` | Fills become trades with wallets; a swap without fills is still one trade from the pool's change; two orders of one wallet in one batch get Fill 0 and 1. |
 

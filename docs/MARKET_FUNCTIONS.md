@@ -1,6 +1,6 @@
 # Market functions
 
-Every function in `internal/market`, the package that reads the Minswap pools and keeps prices, history and trades in memory. Each one also has the same comment above it in the code. The rest of the backend is in [BACKEND_FUNCTIONS.md](BACKEND_FUNCTIONS.md). The tests are in [MARKET_TESTS.md](MARKET_TESTS.md). Supply, decimals, chart points and candles (`details.go`, `tokens.go`, `reserves.go`, `history.go`, `points.go`) are in [SUPPLY_AND_CANDLES_FUNCTIONS.md](SUPPLY_AND_CANDLES_FUNCTIONS.md).
+Every function in `internal/market`, the package that reads the Minswap pools and keeps prices, history and trades in memory. Each one also has the same comment above it in the code. The rest of the backend is in [BACKEND_FUNCTIONS.md](BACKEND_FUNCTIONS.md). The tests are in [MARKET_TESTS.md](MARKET_TESTS.md). Supply, decimals, chart points and candles (`details.go`, `tokens.go`, `reserves.go`, `history.go`, `points.go`) are in [SUPPLY_AND_CANDLES_FUNCTIONS.md](SUPPLY_AND_CANDLES_FUNCTIONS.md). Other DEXes and pools of two tokens (`dexes.go`, `crosspools.go`, `crosstrades.go`, and the `danogo` package) are in [DEX_FUNCTIONS.md](DEX_FUNCTIONS.md).
 
 ## `internal/market/activity.go`
 
@@ -62,12 +62,28 @@ Every function in `internal/market`, the package that reads the Minswap pools an
 
 | Function | What it does |
 |---|---|
-| `readPools` | Reads transactions with tx_info (50 per request, several requests at a time: KOIOS_PARALLEL, default 8) and returns, for each token, the pool state after each of its transactions, oldest first. |
+| `readPools` | Reads transactions with tx_info (50 per request, several requests at a time: KOIOS_PARALLEL, default 8) and returns, for each token, the pool state after each of its transactions, oldest first. Pools of two tokens where one is tracked (NIGHT/USDCx) are merged straight in (`mergeCross`). |
 | `merge` | Adds pool states to a token's history (skipping ones it already has), keeps the history in chain order and rebuilds prices, volume and trades. It returns how many states were new. Call with t.mu held. |
 | `rebuild` | Works out a token's price points, volume and trades from its pool history, drops history older than the kept span (keeping the last state before it, so the price at the start is known) and updates the quote from the newest pool state. A trade is the change from one pool state to the next; the oldest state loaded (just after a start only the newest hour is read) has none before it, but its own transaction's fills still count as trades. Each state's chart point comes from `pointOf`: its volume is its trades added up, so the list, the activity box and the candles show the same volume, and its order prices make the candle wicks. A pool read from the chain takes its decimals from `withDecimals`. Call with t.mu held. |
+
+## `internal/market/trades.go`
+
+The `Trade` type, how a pool change becomes trades, and a token's recent trades for the API.
+
+| Function | What it does |
+|---|---|
 | `replaceCurrent` | Swaps a pool state found at startup (as the pool is now) for the same pool output read from its transaction, which has the wallets and its place in the block. |
 | `tradesFrom` | Turns a swap into trades: one per wallet when the transaction was split into fills, otherwise one trade without a wallet from the change in the pool's reserves. Each trade keeps its order's number (`Fill`), because one wallet can have two orders in one batch. |
 | `tradeFrom` | Makes one trade from ADA into the pool and tokens to the trader: both positive is a buy, both negative a sell. Dust below MinTradeADA is left out. |
+| `Trades` | Returns a token's most recent trades of the last 24 hours, newest first, at most limit (and never more than MaxTrades). |
+
+## `internal/market/state.go`
+
+What the Tracker keeps for each token (`tokenState`) and each pool state (`poolState`). The fixed settings (`PoolAddress`, `DayReadSpan`, `TopN`, `MinPoolADA`, `MinTradeADA`, `USDM`) are in `settings.go`.
+
+| Function | What it does |
+|---|---|
+| `chainOrder` | Gives one number for sorting transactions in the order they happened: block height first, then position inside the block. |
 
 ## `internal/market/fills.go`
 
@@ -108,14 +124,13 @@ Minswap does not swap each order on its own: a batcher swaps several people's or
 | `sparkline` | The price at every step from start to end, for the list's small lines. |
 | `usdPerADA` | The ADA/USD rate from the USDM pool (1 USDM ≈ 1 USD), or 0 if that pool is not tracked. Call with t.mu held. |
 | `Chart` | Returns one token's chart for a range (24H, 7D, 30D): evenly spaced line points, or candles when candles is true. The candle chart on the site uses `Candles` instead. |
-| `Trades` | Returns a token's most recent trades of the last 24 hours, newest first, at most limit (and never more than MaxTrades). |
 | `Logo` | Returns a token's PNG logo from the token registry, if it has one. |
 
 ## `internal/market/startup.go`
 
 | Function | What it does |
 |---|---|
-| `loadHistory` | The first load, kept short so the site opens within about half a minute: 1. list every Minswap V2 transaction of the last 24 hours (address_txs, newest first); 2. read the newest hour of them (tx_info): prices, 5m and 1h numbers; 3. the current pool of every other token (asset_utxos, 30 per request); 4. supply, logos and links. The list opens here; the rest of the 24 hours is read in the background (readDay), then the older history (backfill). |
+| `loadHistory` | The first load, kept short so the site opens within about half a minute: 1. list every pool transaction of the last 24 hours (credential_txs over `PoolScripts`, newest first); 2. read the newest hour of them (tx_info): prices, 5m and 1h numbers; 3. the current pool of every other token (asset_utxos, 30 per request); 4. supply, logos and links. The list opens here; the rest of the 24 hours is read in the background (readDay), then the older history (backfill). |
 | `findPools` | Asks Koios which UTxOs at the Minswap pool address hold each token's LP token: that UTxO is the token's pool, as it is now. |
 
 ## `internal/market/day.go`
@@ -128,7 +143,6 @@ Minswap does not swap each order on its own: a batcher swaps several people's or
 
 | Function | What it does |
 |---|---|
-| `chainOrder` | Gives one number for sorting transactions in the order they happened: block height first, then position inside the block. |
 | `NewTracker` | Prepares a Tracker for the given tokens. Nothing is loaded until Run is called. |
 | `SetHistoryDays` | Sets how many days of history are loaded and kept (1 to 30). Call it before Run. |
 | `assignSlugs` | Gives each token a short unique id, normally its ticker in lower case; tokens sharing a ticker get part of their policy ID added. |
@@ -143,7 +157,7 @@ Minswap does not swap each order on its own: a batcher swaps several people's or
 
 | Function | What it does |
 |---|---|
-| `update` | Checks the chain tip and, with utxo_info (50 pools per request), which pools were spent (a swap happened) since the previous check. Only then it reads Minswap's transactions since that check and takes the new pool states. |
+| `update` | Checks the chain tip and, with utxo_info (50 pools per request), which pools were spent (a swap happened) since the previous check. Only then it lists the pools' transactions since that check (one credential_txs request for every pool script) and takes the new pool states. Once pools of two tokens or other DEXes are followed it lists them every check, because a swap there spends none of the Minswap ADA pools. |
 
 ## `internal/market/pairs.go`
 

@@ -49,7 +49,7 @@ func TestFirstStateTrades(t *testing.T) {
 	for _, o := range tx.Outputs {
 		if p, err := minswap.Parse(o.UTxO(tx)); err == nil && isPool(o) && p.LPAsset.AssetName == tok.PoolLP {
 			state = poolState{pool: p, height: tx.BlockHeight, order: chainOrder(tx.BlockHeight, tx.TxBlockIndex),
-				address: o.PaymentAddr.Bech32, fills: fillsFrom(tx, tok.Asset, p.LPAsset)}
+				fills: fillsFrom(tx, tok.Asset, p.LPAsset)}
 		}
 	}
 	if state.fills == nil {
@@ -81,7 +81,7 @@ func TestFirstStateTrades(t *testing.T) {
 	for _, o := range tx.Inputs {
 		if p, err := minswap.Parse(o.UTxO(tx)); err == nil && isPool(o) && p.LPAsset.AssetName == tok.PoolLP {
 			p.LastSwap = p.LastSwap.Add(-5 * time.Minute)
-			tr.merge(s, []poolState{{pool: p, height: tx.BlockHeight - 15, order: chainOrder(tx.BlockHeight-15, 0), address: o.PaymentAddr.Bech32}})
+			tr.merge(s, []poolState{{pool: p, height: tx.BlockHeight - 15, order: chainOrder(tx.BlockHeight-15, 0)}})
 		}
 	}
 	if len(s.history) != 2 {

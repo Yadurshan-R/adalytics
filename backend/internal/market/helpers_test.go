@@ -2,6 +2,7 @@
 package market
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"log"
@@ -16,6 +17,7 @@ import (
 
 	"cardano-analytics/internal/koios"
 	"cardano-analytics/internal/minswap"
+	"cardano-analytics/internal/vyfi"
 )
 
 var testNow = time.Unix(1791180000, 0)
@@ -71,6 +73,7 @@ type fakeTx struct {
 	hash   string
 	height int
 	time   int64
+	ins    []koios.TxOutput // pools the transaction spent, for swaps counted input to output
 	outs   []koios.TxOutput
 }
 
@@ -83,7 +86,7 @@ type fake struct {
 	tip     int
 	spent   bool // what utxo_info answers next
 	calls   []string
-	queries []string     // _after_block_height of each address_txs call
+	queries []string     // _after_block_height of each credential_txs call
 	pools   []koios.UTxO // what asset_utxos answers: the pools as they are now
 	bodies  []int        // size of each asset_utxos request body
 }
@@ -108,20 +111,20 @@ func (f *fake) serve(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte(`[{"script_hash":"279c909f348e533da5808898f87f9a14bb2c3dfbbacccd631d927a3f","type":"timelock","value":{"type":"all","scripts":[{"type":"sig","keyHash":"aa"},{"type":"before","slot":100}]}}]`))
 	case "/tip":
 		json.NewEncoder(w).Encode([]koios.Tip{{BlockHeight: f.tip, BlockTime: testNow.Unix()}})
-	case "/address_txs":
+	case "/credential_txs":
 		var req struct {
-			Addresses []string `json:"_addresses"`
-			After     int      `json:"_after_block_height"`
+			Scripts []string `json:"_payment_credentials"`
+			After   int      `json:"_after_block_height"`
 		}
 		json.Unmarshal(body, &req)
-		if len(req.Addresses) == 0 || req.Addresses[0] != PoolAddress {
-			f.t.Errorf("address_txs not asked for the Minswap pool address: %v", req.Addresses)
+		if strings.Join(req.Scripts, " ") != strings.Join(PoolScripts, " ") {
+			f.t.Errorf("credential_txs asked for %v, want every pool script (dexes.go)", req.Scripts)
 		}
 		f.queries = append(f.queries, strings.TrimSpace(strings.Split(string(body), "_after_block_height\":")[1][:8]))
-		var rows []koios.AddressTx
+		var rows []koios.ListedTx
 		for i := len(f.txs) - 1; i >= 0; i-- {
 			if f.txs[i].height >= req.After {
-				rows = append(rows, koios.AddressTx{TxHash: f.txs[i].hash, BlockHeight: f.txs[i].height, BlockTime: f.txs[i].time})
+				rows = append(rows, koios.ListedTx{TxHash: f.txs[i].hash, BlockHeight: f.txs[i].height, BlockTime: f.txs[i].time})
 			}
 		}
 		// Pages, like Koios: offset and limit.
@@ -144,7 +147,7 @@ func (f *fake) serve(w http.ResponseWriter, r *http.Request) {
 		for _, h := range req.Hashes {
 			for _, tx := range f.txs {
 				if tx.hash == h {
-					out = append(out, koios.Tx{TxHash: h, BlockHeight: tx.height, TxTimestamp: tx.time, Outputs: tx.outs})
+					out = append(out, koios.Tx{TxHash: h, BlockHeight: tx.height, TxTimestamp: tx.time, Inputs: tx.ins, Outputs: tx.outs})
 				}
 			}
 		}
@@ -157,7 +160,7 @@ func (f *fake) serve(w http.ResponseWriter, r *http.Request) {
 		hash, _, _ := strings.Cut(req.Refs[0], "#")
 		json.NewEncoder(w).Encode([]map[string]any{{"tx_hash": hash, "tx_index": 0, "is_spent": f.spent}})
 	case "/asset_utxos":
-		if got := r.URL.Query().Get("address"); got != "eq."+PoolAddress {
+		if got := r.URL.Query().Get("address"); got != "eq."+PoolAddress && got != "" { // "": by pool NFT (vyfi.go)
 			f.t.Errorf("asset_utxos not filtered to the pool address: %q", got)
 		}
 		f.bodies = append(f.bodies, len(body))
@@ -189,6 +192,7 @@ func newTracker(t *testing.T, f *fake) *Tracker {
 	t.Cleanup(srv.Close)
 	tr := NewTracker(koios.New(srv.URL, "test-token"), []Token{snekToken(t)}, time.Minute, log.New(io.Discard, "", 0))
 	tr.now = func() time.Time { return testNow }
-	tr.async = func(f func()) { f() } // the rest of the first day, read in place
+	tr.async = func(f func()) { f() }                                             // the rest of the first day, read in place
+	tr.vyfi.list = func(context.Context) ([]vyfi.Pool, error) { return nil, nil } // no VyFinance API in tests
 	return tr
 }

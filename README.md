@@ -145,7 +145,7 @@ frontend/src/            Vue 3: the website
 docs/                    guides; every file and function in plain words
 ```
 
-The [code guide](docs/CODE_GUIDE.md) explains how the parts fit together and lists every file. Every function is described in plain words in [backend](docs/BACKEND_FUNCTIONS.md), [market](docs/MARKET_FUNCTIONS.md) (with [supply and candles](docs/SUPPLY_AND_CANDLES_FUNCTIONS.md), and its [tests](docs/MARKET_TESTS.md)), [frontend](docs/FRONTEND_FUNCTIONS.md), [chart](docs/CHART_FUNCTIONS.md), [drawing tools](docs/DRAW_FUNCTIONS.md), [Large Trades](docs/TRADES_FUNCTIONS.md) and [Top Traders](docs/TOP_TRADERS_FUNCTIONS.md).
+The [code guide](docs/CODE_GUIDE.md) explains how the parts fit together and lists every file. Every function is described in plain words in [backend](docs/BACKEND_FUNCTIONS.md), [market](docs/MARKET_FUNCTIONS.md) (with [other DEXes](docs/DEX_FUNCTIONS.md), [supply and candles](docs/SUPPLY_AND_CANDLES_FUNCTIONS.md), and its [tests](docs/MARKET_TESTS.md)), [frontend](docs/FRONTEND_FUNCTIONS.md), [chart](docs/CHART_FUNCTIONS.md), [drawing tools](docs/DRAW_FUNCTIONS.md), [Large Trades](docs/TRADES_FUNCTIONS.md) and [Top Traders](docs/TOP_TRADERS_FUNCTIONS.md).
 
 ## Code rules
 
@@ -154,9 +154,16 @@ The [code guide](docs/CODE_GUIDE.md) explains how the parts fit together and lis
 * **Every function is listed in the docs**, with the same words, so the code can be understood without reading it.
 * **Tests pass before every push:** `cd backend && go test ./...`, and `cd frontend && npm test && npm run build`.
 
+## Checking the numbers
+
+Two small tools in `backend/tools`, run from `backend/` while the backend is running:
+
+* `go run ./tools/volumecheck` compares each token's 24h volume with Minswap's market page, DEX by DEX, using Minswap's public API. When a DEX the app reads is more than 5% off, it also shows that DEX pair by pair (with ADA, with USDCx…), to find the pool that is off.
+* `go run ./tools/measuredelay` measures how long a swap takes to reach the app.
+
 ## Current limits
 
-* Prices come from Minswap V2 only. Tokens that mostly trade elsewhere may show lower volume than sites that combine every exchange, such as DexHunter.
+* Prices come from each token's Minswap V2 ADA pool. Volume and trades also count the token's Minswap V2 pools with other tokens (NIGHT/USDCx, SNEK/NIGHT…) and its pools on Minswap V1 and Stable, Danogo, SundaeSwap (V3, Stable and two-asset V4 pools), WingRiders V2 and VyFinance (whose pools are listed by VyFinance's own API, read every hour). Not read yet: CSWAP, WingRiders V1, Splash and SundaeSwap V4 pools of more than two assets. Tokens that also trade there show a little less volume than Minswap's own market page, which adds up every DEX.
 * History is kept in memory, so after every restart it is loaded again from Koios.
 * Tokens are ranked by 24 hour volume, because the circulating supply (needed for market cap) is not known for every token.
 * When the amounts in a batch of Minswap orders do not add up for certain, the swap is shown as one trade without a wallet, never with a wrong one.

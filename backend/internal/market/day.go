@@ -17,7 +17,7 @@ const DayChunk = 300
 // the 24h numbers at the end. A chunk that fails is tried again a minute
 // later. end is when the day's history is complete from (DayReadSpan ago);
 // when it is done, the older history (backfill) starts.
-func (t *Tracker) readDay(ctx context.Context, txs []koios.AddressTx, end time.Time) {
+func (t *Tracker) readDay(ctx context.Context, txs []koios.ListedTx, end time.Time) {
 	start, before := time.Now(), t.client.Requests()
 	for i := 0; i < len(txs); {
 		j := min(i+DayChunk, len(txs))

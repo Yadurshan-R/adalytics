@@ -41,7 +41,7 @@ func TestBackfillLoadsOlderHistory(t *testing.T) {
 	before := len(f.calls)
 	tr.backfill(ctx)
 	// One page of the 7 day list, then only the two older transactions are read.
-	if got := strings.Join(f.calls[before:], " "); got != "/tip /address_txs /tx_info" {
+	if got := strings.Join(f.calls[before:], " "); got != "/tip /credential_txs /tx_info" {
 		t.Errorf("backfill requests: %s", got)
 	}
 	h = tr.History()

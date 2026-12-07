@@ -2,10 +2,8 @@ package market
 
 import (
 	"context"
-	"math"
 	"math/big"
 	"sort"
-	"strings"
 	"sync"
 
 	"cardano-analytics/internal/koios"
@@ -15,7 +13,7 @@ import (
 // readPools reads transactions with tx_info (50 per request, several requests
 // at a time: KOIOS_PARALLEL) and returns, for each token, the pool state after each of its
 // transactions, oldest first.
-func (t *Tracker) readPools(ctx context.Context, txs []koios.AddressTx, progress func(done, total int)) (map[*tokenState][]poolState, error) {
+func (t *Tracker) readPools(ctx context.Context, txs []koios.ListedTx, progress func(done, total int)) (map[*tokenState][]poolState, error) {
 	byLP := map[string]*tokenState{}
 	for _, s := range t.states {
 		byLP[s.lp.AssetName] = s
@@ -52,9 +50,15 @@ func (t *Tracker) readPools(ctx context.Context, txs []koios.AddressTx, progress
 	}
 	t.addBatchOrders(ctx, all) // only for batches where one wallet placed several orders
 
+	tracked := t.trackedAssets()
 	found := map[*tokenState][]poolState{}
+	cross := map[string][]poolState{} // token/token pools with a tracked token (crosspools.go)
 	for _, tx := range all {
 		for _, o := range tx.Outputs {
+			if key, st, ok := otherPool(tx, o, tracked, t.dexFor); ok { // another DEX (dexes.go)
+				cross[key] = append(cross[key], st)
+				continue
+			}
 			if o.PaymentAddr.Cred != minswap.PoolCredential {
 				continue
 			}
@@ -62,12 +66,21 @@ func (t *Tracker) readPools(ctx context.Context, txs []koios.AddressTx, progress
 			if err != nil {
 				continue
 			}
+			if !p.AssetA.IsADA() && (tracked[p.AssetA] || tracked[p.AssetB]) {
+				st := stateOf(tx, o, p, minswap.Parse)
+				st.cfills = crossFillsFrom(tx, p)
+				if _, _, pools := ordersAndPayouts(tx); pools == 1 { // not a routed swap through several pools
+					st.offers = batchOffers(tx, p, minswapOrder)
+				}
+				cross[p.LPAsset.AssetName] = append(cross[p.LPAsset.AssetName], st)
+				continue
+			}
 			s, ok := byLP[p.LPAsset.AssetName]
 			if !ok || !p.IsADAPair(s.token.Asset) {
 				continue
 			}
 			found[s] = append(found[s], poolState{
-				pool: s.token.withDecimals(p), height: tx.BlockHeight, order: chainOrder(tx.BlockHeight, tx.TxBlockIndex), address: o.PaymentAddr.Bech32,
+				pool: s.token.withDecimals(p), height: tx.BlockHeight, order: chainOrder(tx.BlockHeight, tx.TxBlockIndex),
 				fills: fillsFrom(tx, s.token.Asset, p.LPAsset),
 			})
 		}
@@ -75,6 +88,7 @@ func (t *Tracker) readPools(ctx context.Context, txs []koios.AddressTx, progress
 	for _, states := range found {
 		sort.SliceStable(states, func(i, j int) bool { return states[i].order < states[j].order })
 	}
+	t.addCrossStates(cross)
 	return found, nil
 }
 
@@ -97,9 +111,6 @@ func (t *Tracker) merge(s *tokenState, states []poolState) int {
 		}
 		s.refs[st.pool.UTxO] = true
 		s.history = append(s.history, st)
-		if s.address == "" {
-			s.address = st.address
-		}
 		added++
 	}
 	if added == 0 {
@@ -147,6 +158,7 @@ func (t *Tracker) rebuild(s *tokenState) {
 		s.points = append(s.points, pointOf(p, trades, len(s.history[i].fills) > 0)) // volume of every order, wicks (points.go)
 		prev = p
 	}
+	s.addCross(cut) // swaps in token/token pools, valued at the prices above (crosspools.go)
 
 	last := s.history[len(s.history)-1]
 	p := last.pool
@@ -161,57 +173,4 @@ func (t *Tracker) rebuild(s *tokenState) {
 	s.quote.PoolUTxO = p.UTxO
 	s.quote.LastSwap = &lastSwap
 	s.quote.UpdatedAt = &now
-}
-
-// replaceCurrent swaps the pool state found at startup for the same pool
-// output read from its transaction. It reports whether one was replaced.
-func replaceCurrent(s *tokenState, st poolState) bool {
-	for i := range s.history {
-		if s.history[i].pool.UTxO == st.pool.UTxO && s.history[i].current {
-			s.history[i] = st
-			return true
-		}
-	}
-	return false
-}
-
-// tradesFrom turns a swap into trades: one per wallet when the transaction
-// was split into fills, otherwise one trade without a wallet from the change
-// in the pool's reserves.
-func tradesFrom(p minswap.Pool, fills []fill, diffADA, diffToken *big.Int) []Trade {
-	var out []Trade
-	if len(fills) == 0 {
-		// The pool gives tokens when it gets ADA: tokens out is a negative diff.
-		if tr, ok := tradeFrom(p, "", diffADA, new(big.Int).Neg(diffToken)); ok {
-			out = append(out, tr)
-		}
-		return out
-	}
-	for i, f := range fills {
-		if tr, ok := tradeFrom(p, f.wallet, f.ada, f.token); ok {
-			tr.Fill = i // tx hash and Fill tell apart two orders of one wallet in one batch
-			out = append(out, tr)
-		}
-	}
-	return out
-}
-
-// tradeFrom makes one trade from ADA into the pool and tokens to the trader.
-// Both positive is a buy; both negative is a sell. Dust below MinTradeADA is
-// left out.
-func tradeFrom(p minswap.Pool, wallet string, ada, token *big.Int) (Trade, bool) {
-	if ada.Sign() == 0 || ada.Sign() != token.Sign() {
-		return Trade{}, false
-	}
-	a := math.Abs(scaled(ada, 6))
-	tok := math.Abs(scaled(token, p.DecimalsB))
-	if a < MinTradeADA || tok == 0 {
-		return Trade{}, false
-	}
-	side := "sell"
-	if ada.Sign() > 0 {
-		side = "buy"
-	}
-	hash, _, _ := strings.Cut(p.UTxO, "#")
-	return Trade{Time: p.LastSwap, Side: side, PriceADA: a / tok, AmountADA: a, AmountToken: tok, TxHash: hash, Wallet: wallet}, true
 }

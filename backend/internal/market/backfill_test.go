@@ -37,7 +37,7 @@ func TestBackfillSeveralPages(t *testing.T) {
 	read := 0
 	for i, c := range calls {
 		switch c {
-		case "/address_txs":
+		case "/credential_txs":
 			lists = append(lists, i)
 		case "/tx_info":
 			read++

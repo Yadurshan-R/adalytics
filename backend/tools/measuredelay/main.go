@@ -35,6 +35,8 @@ import (
 	"cardano-analytics/internal/config"
 )
 
+// quote is the part of a token in /api/tokens this tool reads: when its
+// newest swap happened and when the app picked it up.
 type quote struct {
 	ID       string     `json:"id"`
 	Ticker   string     `json:"ticker"`
@@ -43,6 +45,8 @@ type quote struct {
 
 var client = &http.Client{Timeout: 20 * time.Second}
 
+// main polls the app and Koios side by side and reports, for each new swap,
+// how long it took to show up in the app after its block.
 func main() {
 	cfg, err := config.Load()
 	if err != nil {
@@ -127,6 +131,7 @@ loop:
 	fmt.Println("Saved every sample to delay.csv")
 }
 
+// quotes reads the app's token list.
 func quotes(appURL string) ([]quote, error) {
 	var out struct {
 		Tokens []quote `json:"tokens"`
@@ -134,6 +139,7 @@ func quotes(appURL string) ([]quote, error) {
 	return out.Tokens, get(appURL+"/api/tokens", "", &out)
 }
 
+// koiosTip is the time of the newest block Koios knows about.
 func koiosTip(cfg config.Config) (time.Time, error) {
 	var tip []struct {
 		BlockTime int64 `json:"block_time"`
@@ -147,6 +153,7 @@ func koiosTip(cfg config.Config) (time.Time, error) {
 	return time.Unix(tip[0].BlockTime, 0), nil
 }
 
+// get fetches url (with the Koios token, if given) and decodes the JSON into out.
 func get(url, token string, out any) error {
 	req, _ := http.NewRequest("GET", url, nil)
 	req.Header.Set("Accept", "application/json")
@@ -164,6 +171,7 @@ func get(url, token string, out any) error {
 	return json.NewDecoder(resp.Body).Decode(out)
 }
 
+// summary writes the median, the fastest and the slowest of the delays in v.
 func summary(name string, v []float64) string {
 	if len(v) == 0 {
 		return name + ": no samples"
@@ -175,18 +183,4 @@ func summary(name string, v []float64) string {
 		median = (s[len(s)/2-1] + s[len(s)/2]) / 2
 	}
 	return fmt.Sprintf("%s: %d samples, min %.0fs, median %.0fs, max %.0fs", name, len(s), s[0], median, s[len(s)-1])
-}
-
-func clock(t time.Time) string { return t.Local().Format("15:04:05") }
-
-func getenv(key, def string) string {
-	if v := os.Getenv(key); v != "" {
-		return v
-	}
-	return def
-}
-
-func fail(err error) {
-	fmt.Fprintln(os.Stderr, "measuredelay:", err)
-	os.Exit(1)
 }

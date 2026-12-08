@@ -60,7 +60,7 @@ The backend serves these routes. Each one reads from memory, so they answer inst
 | `GET /api/whales?hours=24&min=10000&max=50000` | The Large Trades page: one page of big trades across every token (up to 30 days back), the token list and how much history is loaded |
 | `GET /api/wallets/{stake1…}` | What one wallet traded in the last 24 hours, token by token |
 | `GET /api/tokens/{id}/activity` | One token's trading over 5m, 1h, 4h and 24h: price change, volume, buys and sells |
-| `GET /api/tokens/{id}/logo` | The token's logo from the Cardano token registry (PNG) |
+| `GET /api/tokens/{id}/logo` | The token's logo from the Cardano token registry (PNG); `…/audit` is how its Minswap ADA pool volume was counted, for volumecheck |
 | `GET /api/health` | `{"status": "ok"}` when the backend is running |
 
 ## Where everything is

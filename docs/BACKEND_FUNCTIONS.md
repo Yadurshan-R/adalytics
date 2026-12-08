@@ -115,7 +115,13 @@ Every function in the Go backend except the market package (see [MARKET_FUNCTION
 
 | Function | What it does |
 |---|---|
-| `New` | Builds the HTTP handler with every API route (tokens, chart, trades, whales, wallets, activity, logo, health). Each route only reads from the Tracker's memory, so it answers instantly and never calls Koios. |
+| `New` | Builds the HTTP handler with every API route (tokens, chart, trades, whales, wallets, activity, logo, health, and the audit for volumecheck, `audit.go`). Each route only reads from the Tracker's memory, so it answers instantly and never calls Koios. |
+
+## `internal/api/audit.go`
+
+| Function | What it does |
+|---|---|
+| `auditRoute` | `GET /api/tokens/{id}/audit`: how the token's Minswap V2 ADA pool volume over 24 hours was counted, trade by trade (`market.Audit`). For volumecheck, not the site. |
 
 ## `internal/api/helpers.go`
 

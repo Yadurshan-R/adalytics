@@ -39,15 +39,6 @@ func (t *Tracker) Quotes() []Quote {
 			}
 			q.VolumeByDEX[cmp.Or(tr.DEX, "Minswap V2")] += tr.AmountADA
 			q.VolumeByPair[cmp.Or(tr.DEX, "Minswap V2")+" "+cmp.Or(tr.Via, "ADA")] += tr.AmountADA
-			if tr.method != "" { // the Minswap V2 ADA pool: how each batch was counted, for volumecheck
-				if q.VolumeByMethod == nil {
-					q.VolumeByMethod, q.BatchesByMethod = map[string]float64{}, map[string]int{}
-				}
-				q.VolumeByMethod[tr.method] += tr.AmountADA
-				if tr.Fill == 0 {
-					q.BatchesByMethod[tr.method]++
-				}
-			}
 			if tr.Side == "buy" {
 				q.Buys24h++
 				q.BuyVol24hADA += tr.AmountADA
@@ -56,20 +47,7 @@ func (t *Tracker) Quotes() []Quote {
 				q.SellVol24hADA += tr.AmountADA
 			}
 		}
-		for i := len(s.history) - 1; i >= 0 && !s.history[i].pool.LastSwap.Before(cut); i-- {
-			st := s.history[i] // swaps in batches that also changed the liquidity (skipped.go)
-			for method, v := range map[string]float64{"skipped": st.skipped, "zapped": st.zapped} {
-				if v > 0 {
-					if q.VolumeByMethod == nil {
-						q.VolumeByMethod, q.BatchesByMethod = map[string]float64{}, map[string]int{}
-					}
-					q.VolumeByMethod[method] += v
-					q.BatchesByMethod[method]++
-				}
-			}
-		}
-		q.MissingTxs = missingTxs(s.history, cut.Unix()) // transactions on the pool never read (skipped.go)
-		if n := s.issued(); n != nil {                   // minus a protocol's reserve (reserves.go)
+		if n := s.issued(); n != nil { // minus a protocol's reserve (reserves.go)
 			q.TotalSupply = scaled(n, q.Decimals)
 		}
 		q.Traders24h = len(traders)

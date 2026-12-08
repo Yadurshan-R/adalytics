@@ -54,7 +54,8 @@ func main() {
 			LoadedHours float64 `json:"loaded_hours"`
 		} `json:"history"`
 	}
-	if err := call("GET", cmpOr(os.Getenv("APP_URL"), "http://localhost:"+cfg.Port)+"/api/tokens", nil, &list); err != nil {
+	appURL = cmpOr(os.Getenv("APP_URL"), "http://localhost:"+cfg.Port)
+	if err := call("GET", appURL+"/api/tokens", nil, &list); err != nil {
 		fail(fmt.Errorf("is the backend running? %w", err))
 	}
 	if h := list.History.LoadedHours; h < 24 { // the oldest hours are missing: the volume would read low
@@ -67,7 +68,7 @@ func main() {
 
 	within := 0
 	for _, t := range list.Tokens {
-		byType, byPair, total, tvl, err := minswapVolume(t)
+		byType, byPair, total, tvl, adaPool, err := minswapVolume(t)
 		if err != nil {
 			fmt.Printf("== %s: Minswap API failed: %v\n\n", t.Ticker, err)
 			continue
@@ -89,7 +90,7 @@ func main() {
 				if app < byType[k]*0.95 || app > byType[k]*1.05 {
 					printPairs(name, byPair, t.VolumeByPair)
 					if name == "Minswap V2" {
-						printMethods(t) // pairs.go
+						printAudit(t, adaPool) // audit.go
 					}
 				}
 			} else {

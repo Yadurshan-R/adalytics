@@ -4,6 +4,7 @@ package main
 // DEX and by DEX and pair.
 type token struct {
 	Rank         int                `json:"rank"`
+	ID           string             `json:"id"` // the app's id in API paths
 	Ticker       string             `json:"ticker"`
 	PolicyID     string             `json:"policy_id"`
 	AssetName    string             `json:"asset_name"`
@@ -12,16 +13,14 @@ type token struct {
 	VolumeByPair map[string]float64 `json:"volume_24h_by_pair"` // "Danogo ADA": by DEX and other side
 	TVL          float64            `json:"tvl_ada"`            // every pool of the token on every DEX
 	TVLByDEX     map[string]float64 `json:"tvl_by_dex"`         // and split by DEX
-	TVLByPair    map[string]float64 `json:"tvl_by_pair"`
-	ByMethod     map[string]float64 `json:"volume_24h_by_method"`  // the Minswap V2 ADA pool, by how it was counted
-	Batches      map[string]int     `json:"batches_24h_by_method"` // and how many batches each
-	MissingTxs   []string           `json:"missing_txs_24h"`       // transactions on the ADA pool the app never read        // and by DEX and the pool's other side
+	TVLByPair    map[string]float64 `json:"tvl_by_pair"`        // and by DEX and the pool's other side
 }
 
 // poolMetrics is Minswap's answer: every pool holding the token, with its
 // DEX ("type"), its two assets and its 24h volume in ADA.
 type poolMetrics struct {
 	Pools []struct {
+		LP     asset   `json:"lp_asset"` // the pool's id: policy and name
 		Type   string  `json:"type"`
 		Volume float64 `json:"volume_24h"`
 		TVL    float64 `json:"liquidity_currency"` // the pool's value in ADA (both sides)

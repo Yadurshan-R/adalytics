@@ -28,6 +28,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) { s.handler.S
 // request is logged to log.
 func New(tracker *market.Tracker, log *slog.Logger) *Server {
 	mux := http.NewServeMux()
+	auditRoute(mux, tracker) // for volumecheck (audit.go)
 
 	// The list page: every token with price, changes, volume and a small price
 	// line, plus how much history is loaded (for the 7D/30D buttons).

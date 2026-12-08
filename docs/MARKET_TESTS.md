@@ -83,6 +83,7 @@ Every test in `internal/market`, file by file. Run them with `go test ./internal
 | `TestSkippedSwaps` (`skipped_test.go`) | A batch with a ₳1,000 buy, a 400 SNEK sell and a deposit that raised the LP supply: ₳1,200 of swaps not counted; nothing when the LP supply did not change. |
 | `TestLiquiditySwap` (`skipped_test.go`) | A ₳100 zap-in that Minswap's formula swaps ₳48.88 of reads ₳48.89; a 10% zap-out to SNEK reads the ₳100 swapped back; a balanced deposit and a plain swap read 0. |
 | `TestMissingTxs` (`skipped_test.go`) | A state that spent `b#0` instead of the previous state's output shows transaction `b` as never read; states before the 24 hours are not checked. |
+| `TestAudit` (`audit_test.go`) | An ADA pool buy and both sides of a batch split by offers are audited (₳100 by wallet, ₳300 by offers in one batch); a trade in another pool or older than 24 hours is not; ₳50 of swaps left out of a liquidity batch counts as skipped. |
 | `snekAt` / `swapAt` / `mustPool` | Helpers: the SNEK/ADA pool after a real swap, where both reserves move (ADA in, SNEK out, or the other way). A fake change of the ADA side alone is not a trade. |
 
 ## `internal/market/tracker_test.go`

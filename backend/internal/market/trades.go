@@ -27,7 +27,7 @@ type Trade struct {
 	Wallet      string    `json:"wallet,omitempty"` // stake address of the trader; "" if not known
 	Via         string    `json:"via,omitempty"`    // the other token, for a swap in a token/token pool (AmountADA is its value then)
 	DEX         string    `json:"dex,omitempty"`    // the DEX, when not Minswap V2 (dexes.go)
-	method      string    // how a Minswap V2 ADA pool trade was counted: "wallet", "offers" or "net" (Quote.VolumeByMethod)
+	method      string    // how a Minswap V2 ADA pool trade was counted: "wallet", "offers" or "net" (audit.go)
 }
 
 // MaxTrades is the most recent trades the API returns for one token.

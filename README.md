@@ -158,7 +158,7 @@ The [code guide](docs/CODE_GUIDE.md) explains how the parts fit together and lis
 
 Two small tools in `backend/tools`, run from `backend/` while the backend is running:
 
-* `go run ./tools/volumecheck` first checks that the backend has loaded the full 24 hours (if not, it says so and stops, since the volume would read low), then compares each token's 24h volume with Minswap's market page, DEX by DEX, using Minswap's public API. When a DEX the app reads is more than 5% off, it also shows that DEX pair by pair (with ADA, with USDCx…), to find the pool that is off; for the Minswap V2 ADA pool it also shows how much was counted per wallet, by the orders' offers, or as a batch's net change. It also compares each token's TVL with Minswap's and, when that is more than 5% off, splits it DEX by DEX.
+* `go run ./tools/volumecheck` first checks that the backend has loaded the full 24 hours (if not, it says so and stops, since the volume would read low), then compares each token's 24h volume with Minswap's market page, DEX by DEX, using Minswap's public API. When a DEX the app reads is more than 5% off, it also shows that DEX pair by pair (with ADA, with USDCx…), to find the pool that is off; for the Minswap V2 ADA pool it also shows how much was counted per wallet, by the orders' offers, or as a batch's net change, and the swaps not counted because their batch also added or removed liquidity. It also compares each token's TVL with Minswap's and, when that is more than 5% off, splits it DEX by DEX.
 * `go run ./tools/measuredelay` measures how long a swap takes to reach the app.
 
 ## Current limits

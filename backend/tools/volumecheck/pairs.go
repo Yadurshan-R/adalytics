@@ -76,8 +76,12 @@ func printPairs(dex string, minswap, app map[string]float64) {
 // orders split out by wallet, batches split by their orders' offers, or
 // batches counted as the pool's net change (where a buy and a sell cancel).
 // Much volume in "net" points at batches neither split could read.
+// "skipped" is not in the app's volume: swaps in batches that also added or
+// removed liquidity, which the app does not count yet.
 func printMethods(t token) {
 	for _, m := range []string{"wallet", "offers", "net"} {
 		fmt.Printf("        ADA pool, by %-7s app ₳%-9s in %d batches\n", m, short(t.ByMethod[m]), t.Batches[m])
 	}
+	fmt.Printf("        ADA pool, NOT counted: ₳%s of swaps in %d batches that also added or removed liquidity\n",
+		short(t.ByMethod["skipped"]), t.Batches["skipped"])
 }

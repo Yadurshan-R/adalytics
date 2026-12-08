@@ -56,6 +56,15 @@ func (t *Tracker) Quotes() []Quote {
 				q.SellVol24hADA += tr.AmountADA
 			}
 		}
+		for i := len(s.history) - 1; i >= 0 && !s.history[i].pool.LastSwap.Before(cut); i-- {
+			if st := s.history[i]; st.skipped > 0 { // swaps in batches that also changed the liquidity (skipped.go)
+				if q.VolumeByMethod == nil {
+					q.VolumeByMethod, q.BatchesByMethod = map[string]float64{}, map[string]int{}
+				}
+				q.VolumeByMethod["skipped"] += st.skipped
+				q.BatchesByMethod["skipped"]++
+			}
+		}
 		if n := s.issued(); n != nil { // minus a protocol's reserve (reserves.go)
 			q.TotalSupply = scaled(n, q.Decimals)
 		}

@@ -40,6 +40,7 @@ type poolState struct {
 	fills   []fill      // each wallet's part of the swap; nil if it could not be split
 	cfills  []crossFill // the same for a Minswap pool of two tokens (crossfills.go)
 	offers  []*big.Int  // what a batch's orders offered of asset A and B (orderbatches.go)
+	skipped float64     // ADA of swaps in a batch that also changed the liquidity, not counted (skipped.go)
 	current bool        // found as the pool is now (asset_utxos), not read from its transaction
 }
 

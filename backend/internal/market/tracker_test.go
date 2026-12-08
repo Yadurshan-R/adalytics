@@ -96,7 +96,7 @@ func TestLoadsHistoryThenFollowsSwaps(t *testing.T) {
 	// details (asset_info, script_info), then the rest of the 24 hours is read (tx_info).
 	// x1 is a SNEK/MIN pool, so every check also reads Minswap's transactions
 	// since the previous check (credential_txs): a swap there spends no ADA pool.
-	want := "/tip /credential_txs /tx_info /asset_info /script_info /tx_info /tip /utxo_info /credential_txs /tip /utxo_info /credential_txs /tx_info"
+	want := "/tip /credential_txs /tx_info /asset_info /script_info /tx_info /credential_utxos /tip /utxo_info /credential_txs /tip /utxo_info /credential_txs /tx_info"
 	if got := strings.Join(f.calls, " "); got != want {
 		t.Errorf("requests:\n got  %s\n want %s", got, want)
 	}

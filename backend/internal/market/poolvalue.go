@@ -31,9 +31,12 @@ func poolValue(cp *crossPool, st *poolState, at int64) [2]float64 {
 		}
 	}
 	v := [2]float64{scaled(st.pool.ReserveA, 0) * unit[0], scaled(st.pool.ReserveB, 0) * unit[1]}
-	if v[0] == 0 || v[1] == 0 { // no price and no swap: as in a constant product pool
-		v[0], v[1] = max(v[0], v[1]), max(v[0], v[1])
-	}
+	switch { // no price and no swap: as in a constant product pool
+	case unit[0] == 0:
+		v[0] = v[1]
+	case unit[1] == 0:
+		v[1] = v[0]
+	} // a side priced but empty stays 0: a position out of its price range holds one token only
 	return v
 }
 

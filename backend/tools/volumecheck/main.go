@@ -3,7 +3,7 @@
 // and which DEXes are still missing.
 //
 // Run it from the backend folder while the backend is running, once the
-// first 24 hours are loaded ("First day" in the log):
+// first 24 hours are loaded (it says so and stops if they are not yet):
 //
 //	go run ./tools/volumecheck        # the app's top 10 tokens
 //	go run ./tools/volumecheck 20     # the top 20
@@ -17,10 +17,7 @@
 package main
 
 import (
-	"bytes"
-	"encoding/json"
 	"fmt"
-	"net/http"
 	"os"
 	"sort"
 	"strconv"
@@ -38,55 +35,6 @@ var dexNames = map[string]string{
 	"VyFinance": "VyFinance",
 }
 
-// token is one token in the app's /api/tokens: its 24h volume in total, by
-// DEX and by DEX and pair.
-type token struct {
-	Rank         int                `json:"rank"`
-	Ticker       string             `json:"ticker"`
-	PolicyID     string             `json:"policy_id"`
-	AssetName    string             `json:"asset_name"`
-	Volume       float64            `json:"volume_24h_ada"`
-	VolumeByDEX  map[string]float64 `json:"volume_24h_by_dex"`
-	VolumeByPair map[string]float64 `json:"volume_24h_by_pair"` // "Danogo ADA": by DEX and other side
-	TVL          float64            `json:"tvl_ada"`            // every pool of the token on every DEX
-	TVLByDEX     map[string]float64 `json:"tvl_by_dex"`         // and split by DEX
-	TVLByPair    map[string]float64 `json:"tvl_by_pair"`        // and by DEX and the pool's other side
-}
-
-// poolMetrics is Minswap's answer: every pool holding the token, with its
-// DEX ("type"), its two assets and its 24h volume in ADA.
-type poolMetrics struct {
-	Pools []struct {
-		Type   string  `json:"type"`
-		Volume float64 `json:"volume_24h"`
-		TVL    float64 `json:"liquidity_currency"` // the pool's value in ADA (both sides)
-		A      asset   `json:"asset_a"`
-		B      asset   `json:"asset_b"`
-	} `json:"pool_metrics"`
-}
-
-// asset is one side of a pool in Minswap's answer.
-type asset struct {
-	Policy   string `json:"currency_symbol"`
-	Name     string `json:"token_name"`
-	Metadata struct {
-		Ticker string `json:"ticker"`
-	} `json:"metadata"`
-}
-
-var client = &http.Client{Timeout: time.Minute}
-
-// minswapAPI is Minswap's public API (MINSWAP_API can point it elsewhere for tests).
-var minswapAPI = cmpOr(os.Getenv("MINSWAP_API"), "https://api-mainnet-prod.minswap.org")
-
-// cmpOr is a, or b when a is empty.
-func cmpOr(a, b string) string {
-	if a != "" {
-		return a
-	}
-	return b
-}
-
 // main compares each of the app's top tokens with Minswap and prints the
 // difference DEX by DEX.
 func main() {
@@ -101,10 +49,16 @@ func main() {
 		}
 	}
 	var list struct {
-		Tokens []token `json:"tokens"`
+		Tokens  []token `json:"tokens"`
+		History struct {
+			LoadedHours float64 `json:"loaded_hours"`
+		} `json:"history"`
 	}
 	if err := call("GET", cmpOr(os.Getenv("APP_URL"), "http://localhost:"+cfg.Port)+"/api/tokens", nil, &list); err != nil {
 		fail(fmt.Errorf("is the backend running? %w", err))
+	}
+	if h := list.History.LoadedHours; h < 24 { // the oldest hours are missing: the volume would read low
+		fail(fmt.Errorf("the backend has loaded %.1f of the 24 hours so far; run this again once the site's 24 hours bar is gone", h))
 	}
 	sort.Slice(list.Tokens, func(i, j int) bool { return list.Tokens[i].Rank < list.Tokens[j].Rank })
 	if len(list.Tokens) > top {
@@ -146,49 +100,4 @@ func main() {
 		time.Sleep(300 * time.Millisecond) // be gentle with Minswap's API
 	}
 	fmt.Printf("%d of %d tokens are within 5%% of Minswap's 24h volume.\n", within, len(list.Tokens))
-}
-
-// call sends a request with an optional JSON body and decodes the JSON answer into out.
-func call(method, url string, body, out any) error {
-	var data []byte
-	if body != nil {
-		data, _ = json.Marshal(body)
-	}
-	req, _ := http.NewRequest(method, url, bytes.NewReader(data))
-	req.Header.Set("Accept", "application/json")
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := client.Do(req)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("HTTP %d", resp.StatusCode)
-	}
-	return json.NewDecoder(resp.Body).Decode(out)
-}
-
-// pct is the app's number as a share of Minswap's, e.g. "97%".
-func pct(app, minswap float64) string {
-	if minswap == 0 {
-		return "-"
-	}
-	return fmt.Sprintf("%.0f%%", app/minswap*100)
-}
-
-// short writes ADA like the site: 3.75M, 619.7K, 812.
-func short(v float64) string {
-	switch {
-	case v >= 1e6:
-		return fmt.Sprintf("%.2fM", v/1e6)
-	case v >= 1e3:
-		return fmt.Sprintf("%.1fK", v/1e3)
-	}
-	return fmt.Sprintf("%.0f", v)
-}
-
-// fail prints the error and stops the tool.
-func fail(err error) {
-	fmt.Fprintln(os.Stderr, "volumecheck:", err)
-	os.Exit(1)
 }

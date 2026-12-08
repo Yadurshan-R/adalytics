@@ -24,7 +24,7 @@ Every test in `internal/market`, file by file. Run them with `go test ./internal
 | `TestFormatADA` | Checks prices are shown with 4 significant digits. |
 | `TestCandles` | Checks open, high, low and close for each candle. |
 
-## `internal/market/helpers_test.go`
+## `internal/market/helpers_test.go` and `fake_test.go`
 
 | Function | What it does |
 |---|---|
@@ -32,7 +32,7 @@ Every test in `internal/market`, file by file. Run them with `go test ./internal
 | `poolOutput` | The real SNEK/ADA pool from testdata with a chosen ADA reserve. |
 | `swapOutput` | The SNEK/ADA pool with chosen LP supply and reserves (SNEK has 0 decimals). |
 | `otherOutput` | An output of some other Minswap pool (not one of ours). |
-| `serve` | Answers each Koios endpoint the Tracker uses from the fake's data, and records every request. |
+| `serve` (`fake_test.go`) | The fake Koios server: answers each endpoint the Tracker uses from the fake's data (transactions, pools by asset, pools at a script), and records every request. |
 | `snekToken` | SNEK from tokens.json. |
 | `newTracker` | Starts a fake Koios server and a Tracker for SNEK that uses it, with the clock fixed at testNow. |
 

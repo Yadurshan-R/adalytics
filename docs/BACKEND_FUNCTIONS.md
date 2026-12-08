@@ -45,6 +45,7 @@ Every function in the Go backend except the market package (see [MARKET_FUNCTION
 | `UTxOInfo` | Looks up UTxOs by reference ("tx_hash#index") and says if each is spent. |
 | `PoolUTxOs` | Returns the unspent outputs at address that hold any of the given assets. Each Minswap pool holds its own LP token, so asking for the LP tokens at the pool address returns exactly those pools, traded recently or not. Requests are split so each body stays under Koios's size limit, and run several at a time (Workers). |
 | `CredentialTxsPage` | Returns one page of the transactions of the payment credentials (pool scripts) from a block height on, newest first. Listing by script finds a DEX's pools at every address. |
+| `CredentialUTxOs` (`credutxos.go`) | Every unspent output now at the given scripts (`credential_utxos`), page by page: each pool of a DEX, traded lately or not (`idlepools.go`). |
 | `CredentialTxs` | Lists every transaction of the pool scripts from a block height on (newest first). Koios returns at most 1000 rows per page, so it pages through; progress, if set, is called after each page. |
 | `AssetInfos` | Returns supply and registry details for several tokens in one request. |
 | `ScriptInfos` | Reads scripts by hash, 25 per call. A token's policy ID is the hash of its minting script, so this tells whether more can be minted. |

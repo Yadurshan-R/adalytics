@@ -74,6 +74,16 @@ Minswap V1 pools sit at the script `e1317b15…`, each holding the factory token
 |---|---|
 | `ParseV4` | A SundaeSwap V4 pool of two assets (script `21c9b7b9…`): the reserves its datum declares (ADA first), Liquidity the circulating LP, the NFT `000de140` + identifier as its ID. Pools of more assets are not read. |
 
+## `internal/market/idlepools.go`
+
+The pools are otherwise found through their transactions, which misses a Danogo pool with no swap in the history read: a concentrated-liquidity position whose price range is away from the market price does not trade for weeks, yet its funds are locked and Minswap's TVL counts them (in Dec 2026, ₳3.1M of USDCx's ADA pools on Danogo). So every pool now at the Danogo script is also listed (`credential_utxos`, 1,000 per page), at the start and every hour (five minutes after a failure), the way Charli3 Dendrite selects a DEX's pools by their script. The other DEXes' pools trade all the time and are already found.
+
+| Function | What it does |
+|---|---|
+| `koios.CredentialUTxOs` | Every unspent output now at the given scripts, with tokens and inline datums, page by page. |
+| `readIdlePools` | Lists the pools at `idleScripts` when due and adds those holding a tracked token to the token's pools, as their current state. The same UTxO already read from a transaction is not added twice. |
+| `idleStates` | Reads each UTxO as a pool of its DEX; a state with no input to compare with, so it is never taken for a swap. |
+
 ## `internal/vyfi` and `internal/market/vyfi.go`
 
 Every VyFinance pool has its own script, listed only by VyFinance's API (`api.vyfi.io/lp`), which Indigo Iris and Charli3 Dendrite both read. The list is asked for at the start and every hour (five minutes after a failure). It holds many small or empty pools (193 with a tracked token in Dec 2026), so, as for Minswap pools, only those holding a tracked token and at least ₳10,000 are kept, found by pool NFT (`asset_utxos`), at most 40, the deepest first, so their scripts fit in the one `credential_txs` request under Koios's 5 KB limit.
@@ -135,7 +145,7 @@ Total value locked, the way Minswap's market page shows it: every pool the token
 
 ## `internal/market/poolvalue.go`
 
-What each side of a pool is worth in ADA, for the TVL. ADA counts as itself and a followed token at its price then. A token the app has no price for (USDC or USDT next to USDCx, whose own ADA pools are too small to follow) is valued at the pool's own exchange rate from its last swap, which holds for every kind of pool: constant product, stable and concentrated liquidity (Danogo). Only a pool with no swap to go by is taken as two equal sides, as in a constant product pool.
+What each side of a pool is worth in ADA, for the TVL. ADA counts as itself and a followed token at its price then. A token the app has no price for (USDC or USDT next to USDCx, whose own ADA pools are too small to follow) is valued at the pool's own exchange rate from its last swap, which holds for every kind of pool: constant product, stable and concentrated liquidity (Danogo). Only a pool with no swap to go by is taken as two equal sides, as in a constant product pool. A side with a price but nothing in it stays ₳0: a position out of its price range holds one token only.
 
 | Function | What it does |
 |---|---|
@@ -159,6 +169,8 @@ What each side of a pool is worth in ADA, for the TVL. ADA counts as itself and 
 | `TestPoolScriptsFitInOneRequest` (`vyfi_test.go`) | With the most VyFinance pools read, the `credential_txs` request is still under Koios's size limit. |
 | `TestTVL` (`tvl_test.go`) | A token's TVL from its Minswap V2 ADA pool, a Danogo pool and a pool against a token not followed (₳2,700), split by DEX and by pair, and +50% over 24 hours in ADA, or that times ADA's +10% in dollars. |
 | `TestPoolValueAtItsOwnRate` (`tvl_test.go`) | A side the app has no price for is valued at the pool's last swap (10 SNEK in for 5 out: ₳55 + ₳45), not as equal to the other side (₳110). |
+| `TestEmptySideIsNotDoubled` (`idlepools_test.go`) | A position out of its price range (₳0 and 200 SNEK at ₳0.5) is worth ₳100, not twice that. |
+| `TestIdleDanogoPoolIsCounted` (`idlepools_test.go`) | A Danogo pool with no swap for 40 days is added from the listing of the pools now, once; the listing is asked again only after an hour. |
 | `TestEveryPoolScriptIsRead` (`dexes_test.go`) | Every pool script is listed once, Minswap V2's first, each with a parser and a DEX name. |
 | `TestScoopSplitsIntoBuysAndSells` (`sundae_test.go`) | A scoop with a ₳1,000 buy and a 500,000 SNEK sell shows only ₳600 of net change; the offers give both trades exactly, ₳2,600 of volume. |
 | `TestSundaeSwapsCountInVolume` (`sundae_test.go`) | A scoop in a SundaeSwap V3 ADA pool counts ₳1,000 in SNEK's volume, labelled SundaeSwap V3; the scooper's ₳1 fee is not volume. |

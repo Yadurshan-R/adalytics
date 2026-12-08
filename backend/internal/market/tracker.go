@@ -58,6 +58,7 @@ type Tracker struct {
 	activity    []Activity            // recent messages for the loading page (see activity.go)
 	cross       map[string]*crossPool // token/token pools by LP asset name (crosspools.go)
 	vyfi        vyfiBook              // VyFinance pools, from its API (vyfi.go); its own lock
+	idleNext    time.Time             // when to list the pools that may sit idle again (idlepools.go)
 	detailsBusy atomic.Bool           // a run of loadDetails is going on (startDetails)
 }
 
@@ -143,7 +144,8 @@ func (t *Tracker) refresh(ctx context.Context) {
 		t.loadHistory(ctx)
 		return
 	}
-	t.startDetails(ctx) // details until loaded, and the protocol reserves, in the background (reserves.go)
+	t.startDetails(ctx)  // details until loaded, and the protocol reserves, in the background (reserves.go)
+	t.readIdlePools(ctx) // pools with no recent swap, once an hour (idlepools.go)
 	t.update(ctx)
 }
 

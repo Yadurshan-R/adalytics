@@ -15,9 +15,16 @@ type audit struct {
 	Batches    map[string]int     `json:"batches_by_method"`
 	MissingTxs []string           `json:"missing_txs"`
 	Trades     []struct {
-		Time int64   `json:"time"` // unix seconds
-		ADA  float64 `json:"ada"`
+		Time   int64   `json:"time"` // unix seconds
+		TxHash string  `json:"tx_hash"`
+		Side   string  `json:"side"`
+		ADA    float64 `json:"ada"`
+		Method string  `json:"method"`
 	} `json:"trades"`
+	Untraded []struct {
+		Time   int64  `json:"time"`
+		TxHash string `json:"tx_hash"`
+	} `json:"untraded"` // transactions on the pool that made no trade
 }
 
 // bucket is one point of Minswap's volume timeseries.
@@ -80,5 +87,32 @@ func printWindows(series []bucket, a audit) {
 			}
 		}
 		fmt.Printf("          %s  Minswap ₳%-9s app ₳%-9s %s\n", time.UnixMilli(b.Time).UTC().Format("Jan 02 15:04"), short(b.Value), short(app), pct(app, b.Value))
+		if b.Value > 0 && (app < b.Value*0.95 || app > b.Value*1.05) {
+			printTrades(a, b.Time, b.Time+step) // what this window holds
+		}
 	}
+}
+
+// printTrades lists the app's trades in the pool between two unix
+// millisecond times, then what each of their transactions holds (txs.go).
+func printTrades(a audit, from, to int64) {
+	var hashes []string
+	seen := map[string]bool{}
+	for _, tr := range a.Trades {
+		if at := tr.Time * 1000; at < from || at >= to {
+			continue
+		}
+		fmt.Printf("            app: %s %-4s ₳%-9s by %-6s %s\n", time.Unix(tr.Time, 0).UTC().Format("15:04"), tr.Side, short(tr.ADA), tr.Method, tr.TxHash)
+		if !seen[tr.TxHash] {
+			seen[tr.TxHash] = true
+			hashes = append(hashes, tr.TxHash)
+		}
+	}
+	for _, tx := range a.Untraded {
+		if at := tx.Time * 1000; at >= from && at < to {
+			fmt.Printf("            app: %s no trade                    %s\n", time.Unix(tx.Time, 0).UTC().Format("15:04"), tx.TxHash)
+			hashes = append(hashes, tx.TxHash)
+		}
+	}
+	describeTxs(hashes)
 }

@@ -20,6 +20,7 @@ type Audit struct {
 	BatchesByMethod map[string]int     `json:"batches_by_method"`
 	MissingTxs      []string           `json:"missing_txs"` // transactions on the pool never read (missingTxs)
 	Trades          []AuditTrade       `json:"trades"`      // every trade counted, oldest first
+	Untraded        []AuditTrade       `json:"untraded"`    // transactions on the pool that made no trade (time and hash only)
 }
 
 // AuditTrade is one trade counted in the ADA pool.
@@ -46,7 +47,8 @@ func (t *Tracker) Audit(id string) (Audit, error) {
 // audit adds up the ADA pool's trades and measures since cut. Call with t.mu held.
 func (s *tokenState) audit(cut time.Time) Audit {
 	a := Audit{Ticker: s.quote.Ticker, VolumeByMethod: map[string]float64{}, BatchesByMethod: map[string]int{},
-		Trades: []AuditTrade{}}
+		Trades: []AuditTrade{}, Untraded: []AuditTrade{}}
+	traded := map[string]bool{}
 	for _, tr := range s.trades {
 		if tr.method == "" || tr.Time.Before(cut) { // another pool's trade, or older
 			continue
@@ -56,10 +58,14 @@ func (s *tokenState) audit(cut time.Time) Audit {
 			a.BatchesByMethod[tr.method]++
 		}
 		a.Trades = append(a.Trades, AuditTrade{Time: tr.Time.Unix(), TxHash: tr.TxHash, Side: tr.Side, ADA: tr.AmountADA, Method: tr.method})
+		traded[tr.TxHash] = true
 	}
 	for _, st := range s.history {
 		if st.pool.LastSwap.Before(cut) {
 			continue
+		}
+		if hash, _, _ := strings.Cut(st.pool.UTxO, "#"); !st.current && !traded[hash] { // read, but no trade came of it
+			a.Untraded = append(a.Untraded, AuditTrade{Time: st.pool.LastSwap.Unix(), TxHash: hash})
 		}
 		for method, v := range map[string]float64{"skipped": st.skipped, "zapped": st.zapped} {
 			if v > 0 {

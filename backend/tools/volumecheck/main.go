@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"cardano-analytics/internal/config"
+	"cardano-analytics/internal/koios"
 )
 
 // dexNames maps Minswap's pool types to the DEX names the app uses. A type
@@ -55,6 +56,7 @@ func main() {
 		} `json:"history"`
 	}
 	appURL = cmpOr(os.Getenv("APP_URL"), "http://localhost:"+cfg.Port)
+	koiosClient = koios.New(cfg.KoiosBaseURL, cfg.KoiosToken) // to read the transactions of a window that is off (txs.go)
 	if err := call("GET", appURL+"/api/tokens", nil, &list); err != nil {
 		fail(fmt.Errorf("is the backend running? %w", err))
 	}

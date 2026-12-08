@@ -1,6 +1,7 @@
 package market
 
 import (
+	"math"
 	"math/big"
 
 	"cardano-analytics/internal/koios"
@@ -39,4 +40,31 @@ func skippedSwaps(tx koios.Tx, p minswap.Pool, before *minswap.Pool) float64 {
 	}
 	tokADA := new(big.Int).Quo(new(big.Int).Mul(tok, before.ReserveA), before.ReserveB) // lovelace at the pool's price
 	return scaled(ada, 6) + scaled(tokADA, 6)
+}
+
+// liquiditySwap estimates the swap hidden inside a batch that added or
+// removed liquidity, in ADA. Minswap V2 lets a deposit bring any amounts of
+// the two assets, swapping the excess so the rest goes in at the pool's
+// ratio, and a zap-out or imbalanced withdrawal swaps part of what comes out
+// (amm-v2-docs/formula.md, Deposit, Zap Out, Withdraw Imbalance); each pays
+// the swap fee. Without a swap the ADA reserve moves in proportion to the LP
+// supply (r = ΔL / L); whatever it moved beyond that is the swap:
+//
+//	deposit:  swap = (ΔADA − r × ADA) / (1 + r)   (swapped before LP is minted)
+//	withdraw: swap =  ΔADA − r × ADA              (swapped after LP is burnt)
+//
+// For a swap of the token side, the ADA it bought moves the same way, so the
+// estimate holds in either direction. 0 when the LP supply did not change.
+func liquiditySwap(p minswap.Pool, before *minswap.Pool) float64 {
+	if before == nil || p.Liquidity == nil || before.Liquidity == nil || before.Liquidity.Sign() == 0 || p.Liquidity.Cmp(before.Liquidity) == 0 {
+		return 0
+	}
+	l0, l1 := scaled(before.Liquidity, 0), scaled(p.Liquidity, 0)
+	r := (l1 - l0) / l0
+	x0, x1 := scaled(before.ReserveA, 6), scaled(p.ReserveA, 6)
+	swap := math.Abs((x1 - x0) - r*x0)
+	if r > 0 {
+		swap /= 1 + r
+	}
+	return swap
 }

@@ -92,7 +92,7 @@ func (t *Tracker) readPools(ctx context.Context, txs []koios.ListedTx, progress 
 			if _, _, pools := ordersAndPayouts(tx); st.fills == nil && pools == 1 { // not split by wallet: by its orders' offers
 				st.offers = batchOffers(tx, p, minswapOrder)
 			}
-			st.skipped = skippedSwaps(tx, p, st.before) // measured for volumecheck
+			st.skipped, st.zapped = skippedSwaps(tx, p, st.before), liquiditySwap(p, st.before) // measured for volumecheck
 			found[s] = append(found[s], st)
 		}
 	}

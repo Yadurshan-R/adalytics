@@ -84,4 +84,6 @@ func printMethods(t token) {
 	}
 	fmt.Printf("        ADA pool, NOT counted: ₳%s of swaps in %d batches that also added or removed liquidity\n",
 		short(t.ByMethod["skipped"]), t.Batches["skipped"])
+	fmt.Printf("        ADA pool, NOT counted: ₳%s swapped inside deposits and withdrawals (zaps) in %d batches\n",
+		short(t.ByMethod["zapped"]), t.Batches["zapped"])
 }

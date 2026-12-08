@@ -57,12 +57,15 @@ func (t *Tracker) Quotes() []Quote {
 			}
 		}
 		for i := len(s.history) - 1; i >= 0 && !s.history[i].pool.LastSwap.Before(cut); i-- {
-			if st := s.history[i]; st.skipped > 0 { // swaps in batches that also changed the liquidity (skipped.go)
-				if q.VolumeByMethod == nil {
-					q.VolumeByMethod, q.BatchesByMethod = map[string]float64{}, map[string]int{}
+			st := s.history[i] // swaps in batches that also changed the liquidity (skipped.go)
+			for method, v := range map[string]float64{"skipped": st.skipped, "zapped": st.zapped} {
+				if v > 0 {
+					if q.VolumeByMethod == nil {
+						q.VolumeByMethod, q.BatchesByMethod = map[string]float64{}, map[string]int{}
+					}
+					q.VolumeByMethod[method] += v
+					q.BatchesByMethod[method]++
 				}
-				q.VolumeByMethod["skipped"] += st.skipped
-				q.BatchesByMethod["skipped"]++
 			}
 		}
 		if n := s.issued(); n != nil { // minus a protocol's reserve (reserves.go)

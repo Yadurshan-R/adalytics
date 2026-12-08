@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"cardano-analytics/internal/koios"
+	"cardano-analytics/internal/minswap"
 )
 
 // TestSkippedSwaps: a batch with a ₳1,000 buy, a 400 SNEK sell (₳0.5 each
@@ -30,5 +31,34 @@ func TestSkippedSwaps(t *testing.T) {
 	}
 	if got := skippedSwaps(tx, before, &before); got != 0 {
 		t.Errorf("LP supply unchanged: skipped ₳%v, want 0", got)
+	}
+}
+
+// TestLiquiditySwap: a zap-in of ₳100 alone into a pool of ₳1,000 and 2,000
+// SNEK with 100,000 LP. Minswap's deposit formula swaps ₳48.88 of it and
+// mints 4,873 LP; the estimate reads ₳48.89. A zap-out of 10% of the LP to
+// SNEK only swaps the ₳100 withdrawn back in: the ADA reserve is unchanged.
+// A balanced deposit swaps nothing.
+func TestLiquiditySwap(t *testing.T) {
+	pool := func(ada, snek, lp int64) minswap.Pool {
+		return minswap.Pool{ReserveA: big.NewInt(ada), ReserveB: big.NewInt(snek), Liquidity: big.NewInt(lp)}
+	}
+	before := pool(1_000_000_000, 2000, 100_000)
+	cases := []struct {
+		name  string
+		after minswap.Pool
+		want  float64
+	}{
+		{"zap in", pool(1_100_000_000, 2000, 104_873), 48.88},
+		{"zap out", pool(1_000_000_000, 1800, 90_000), 100},
+		{"balanced deposit", pool(1_100_000_000, 2200, 110_000), 0},
+	}
+	for _, c := range cases {
+		if got := liquiditySwap(c.after, &before); math.Abs(got-c.want) > 0.02 {
+			t.Errorf("%s: ₳%.4f, want ₳%v", c.name, got, c.want)
+		}
+	}
+	if got := liquiditySwap(before, &before); got != 0 {
+		t.Errorf("a plain swap (LP unchanged): ₳%v, want 0", got)
 	}
 }

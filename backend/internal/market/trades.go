@@ -70,11 +70,15 @@ func replaceCurrent(s *tokenState, st poolState) bool {
 }
 
 // tradesFrom turns a swap into trades: one per wallet when the transaction
-// was split into fills, otherwise one trade without a wallet from the change
-// in the pool's reserves.
-func tradesFrom(p minswap.Pool, fills []fill, diffADA, diffToken *big.Int) []Trade {
+// was split into fills; else, when its orders' offers are known, one trade
+// for the buyers and one for the sellers (offerTrades); otherwise one trade
+// without a wallet from the change in the pool's reserves.
+func tradesFrom(p minswap.Pool, fills []fill, offers []*big.Int, diffADA, diffToken *big.Int) []Trade {
 	var out []Trade
 	if len(fills) == 0 {
+		if sides := offerTrades(p, offers, diffADA, diffToken); sides != nil {
+			return sides
+		}
 		// The pool gives tokens when it gets ADA: tokens out is a negative diff.
 		if tr, ok := tradeFrom(p, "", diffADA, new(big.Int).Neg(diffToken)); ok {
 			out = append(out, tr)
@@ -86,6 +90,33 @@ func tradesFrom(p minswap.Pool, fills []fill, diffADA, diffToken *big.Int) []Tra
 			tr.Fill = i // tx hash and Fill tell apart two orders of one wallet in one batch
 			out = append(out, tr)
 		}
+	}
+	return out
+}
+
+// offerTrades splits a batch that could not be split by wallet into its
+// two sides, from what its orders offered (batchOffers): the buyers paid the
+// ADA they offered and got the tokens the pool did not keep; the sellers
+// paid the tokens they offered and got the ADA the pool did not keep. This
+// is how Indigo's Iris counts Minswap V2 orders, each by its own offer, so a
+// buy and a sell in one batch no longer cancel out. nil when there are no
+// offers or the pool's change does not fit them.
+func offerTrades(p minswap.Pool, offers []*big.Int, diffADA, diffToken *big.Int) []Trade {
+	if offers == nil || offers[0].Sign()+offers[1].Sign() == 0 { // no order offered anything
+		return nil
+	}
+	gotADA := new(big.Int).Sub(offers[0], diffADA)   // ADA the sellers received
+	gotTok := new(big.Int).Sub(offers[1], diffToken) // tokens the buyers received
+	if gotADA.Sign() < 0 || gotTok.Sign() < 0 || (gotADA.Sign() > 0) != (offers[1].Sign() > 0) || (gotTok.Sign() > 0) != (offers[0].Sign() > 0) {
+		return nil
+	}
+	var out []Trade
+	if tr, ok := tradeFrom(p, "", offers[0], gotTok); ok && offers[0].Sign() > 0 { // the buyers
+		out = append(out, tr)
+	}
+	if tr, ok := tradeFrom(p, "", new(big.Int).Neg(gotADA), new(big.Int).Neg(offers[1])); ok && offers[1].Sign() > 0 { // the sellers
+		tr.Fill = len(out)
+		out = append(out, tr)
 	}
 	return out
 }

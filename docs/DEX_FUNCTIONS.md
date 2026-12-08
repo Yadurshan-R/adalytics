@@ -111,7 +111,7 @@ A batch (a SundaeSwap scoop, a WingRiders agent's transaction) fills several ord
 | Function | What it does |
 |---|---|
 | `batchOffers` | Adds up what the batch's swap orders for one pool offered of each asset, using the DEX's order reader. Nil when there are none, or one is not a plain swap of the pool's two assets. |
-| `sundaeOrder`, `wingridersOrder`, `minswapOrder` | The order readers: whether an input is an order for the pool, and what it offers. A SundaeSwap order names its pool; a WingRiders order names the pool's two assets; a Minswap V2 order names its pool's LP asset (used for pools of two tokens, when the batch spends one pool and the orders cannot be split per wallet). |
+| `sundaeOrder`, `wingridersOrder`, `minswapOrder` | The order readers: whether an input is an order for the pool, and what it offers. A SundaeSwap order names its pool; a WingRiders order names the pool's two assets; a Minswap V2 order names its pool's LP asset and offers a specific amount, or all it holds of the asset (for ADA, its whole lovelace: the batcher fee comes on top) minus a deducted part, as Minswap's `order_validation.ak` computes it. Used when a batch spends one pool and its orders cannot be split per wallet, in ADA pools and pools of two tokens. |
 | `offerLegs` | One leg per side of the batch that traded, with exact amounts, when the pool's change fits the offers; nil otherwise, and the change counts as one leg. |
 
 ## `internal/pooldatum/pooldatum.go`

@@ -42,6 +42,7 @@ const MaxBatchFeeADA = 10
 // transaction. It returns nil when the transaction cannot be split with
 // certainty (no inputs, orders and payouts that do not pair up, several
 // orders in a routed swap, or amounts that do not add up); the caller then
+// splits the batch by its orders' offers (offerTrades), or, failing that,
 // shows the pool's change as one trade without a wallet.
 func fillsFrom(tx koios.Tx, asset, lp koios.Asset) []fill {
 	poolIn, poolOut := findPool(tx.Inputs, lp), findPool(tx.Outputs, lp)

@@ -84,11 +84,15 @@ func (t *Tracker) readPools(ctx context.Context, txs []koios.ListedTx, progress 
 			if !ok || !p.IsADAPair(s.token.Asset) {
 				continue
 			}
-			found[s] = append(found[s], poolState{
+			st := poolState{
 				pool: s.token.withDecimals(p), height: tx.BlockHeight, order: chainOrder(tx.BlockHeight, tx.TxBlockIndex),
 				before: spentPool(tx, o.PaymentAddr.Cred, p.LPAsset, minswap.Parse), // for the TVL 24 hours ago (tvl.go)
 				fills:  fillsFrom(tx, s.token.Asset, p.LPAsset),
-			})
+			}
+			if _, _, pools := ordersAndPayouts(tx); st.fills == nil && pools == 1 { // not split by wallet: by its orders' offers
+				st.offers = batchOffers(tx, p, minswapOrder)
+			}
+			found[s] = append(found[s], st)
 		}
 	}
 	for _, states := range found {
@@ -153,12 +157,12 @@ func (t *Tracker) rebuild(s *tokenState) {
 		if prev != nil && p.Liquidity.Cmp(prev.Liquidity) == 0 {
 			diffA := new(big.Int).Sub(p.ReserveA, prev.ReserveA)
 			diffB := new(big.Int).Sub(p.ReserveB, prev.ReserveB)
-			trades = tradesFrom(*p, s.history[i].fills, diffA, diffB)
+			trades = tradesFrom(*p, s.history[i].fills, s.history[i].offers, diffA, diffB)
 		} else if prev == nil && p.LastSwap.Unix() > cut {
 			// The oldest state loaded (only the newest hour, just after a start)
 			// has no state before it to compare with, but its own transaction
 			// already says who traded what (fills), so its trades count too.
-			trades = tradesFrom(*p, s.history[i].fills, new(big.Int), new(big.Int))
+			trades = tradesFrom(*p, s.history[i].fills, nil, new(big.Int), new(big.Int))
 		}
 		s.trades = append(s.trades, trades...)
 		s.points = append(s.points, pointOf(p, trades, len(s.history[i].fills) > 0)) // volume of every order, wicks (points.go)

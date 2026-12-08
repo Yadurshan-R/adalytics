@@ -53,9 +53,11 @@ func wingridersOrder(in koios.TxOutput, p minswap.Pool) (bool, bool, int, *big.I
 	return true, swap, sideOf(p, offered), amount
 }
 
-// minswapOrder reads a Minswap V2 order in a pool of two tokens; its datum
-// names its pool and, for a swap exact in, the direction and either a
-// specific amount or all it holds of the offered token minus a deducted part.
+// minswapOrder reads a Minswap V2 order; its datum names its pool and, for a
+// swap exact in, the direction and either a specific amount or all it holds
+// of the offered asset minus a deducted part. For ADA, "all it holds" is the
+// order's whole lovelace: the batcher fee is taken on top of the swap amount,
+// and the deducted part leaves room for it (Minswap's order_validation.ak).
 func minswapOrder(in koios.TxOutput, p minswap.Pool) (bool, bool, int, *big.Int) {
 	o, ok := minswap.ReadOrder(in.InlineDatum)
 	if !ok || o.LPAsset != p.LPAsset {
@@ -66,12 +68,16 @@ func minswapOrder(in koios.TxOutput, p minswap.Pool) (bool, bool, int, *big.Int)
 	if aToB {
 		side, offered = 0, p.AssetA
 	}
-	if !swap || offered.IsADA() { // only pools of two tokens are split this way
+	if !swap {
 		return true, false, 0, nil
 	}
 	amount := specific
 	if amount == nil {
-		amount = new(big.Int).Sub(units(in, offered), deducted)
+		held := units(in, offered)
+		if offered.IsADA() {
+			held = lovelace(in)
+		}
+		amount = new(big.Int).Sub(held, deducted)
 	}
 	return true, amount.Sign() > 0, side, amount
 }

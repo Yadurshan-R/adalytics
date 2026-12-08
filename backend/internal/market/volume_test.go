@@ -72,7 +72,7 @@ func TestBatchVolumeCountsEveryOrder(t *testing.T) {
 // TestUnsplitBatchVolume: a batch that cannot be split into orders (no fills)
 // still counts the pool's own change, as one trade.
 func TestUnsplitBatchVolume(t *testing.T) {
-	trades := tradesFrom(mustPool(t, "u1", "2000500000000"), nil, big.NewInt(500_000_000), big.NewInt(-185_000))
+	trades := tradesFrom(mustPool(t, "u1", "2000500000000"), nil, nil, big.NewInt(500_000_000), big.NewInt(-185_000))
 	if len(trades) != 1 || tradeVolume(trades) != 500 {
 		t.Errorf("%d trades, volume %v, want one trade of ₳500", len(trades), tradeVolume(trades))
 	}

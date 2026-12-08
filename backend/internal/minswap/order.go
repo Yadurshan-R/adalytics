@@ -20,6 +20,10 @@ import (
 // An address is Constr 0 [payment credential, stake credential], and a
 // payment credential is Constr 0 [key hash] or Constr 1 [script hash].
 
+// OrderCredential is the payment credential of Minswap V2's order script
+// (orderEnterpriseAddress in Minswap's deployed/mainnet/script.json).
+const OrderCredential = "c3e28c36c3447315ba5a56f33da6a6ddc1770a876a8d9f0cb3a97c4c"
+
 // Order is what an order's datum says about where its result goes.
 type Order struct {
 	Receiver string      // payment credential (hex) of the success receiver

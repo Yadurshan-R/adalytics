@@ -102,6 +102,7 @@ Every function in the Go backend except the market package (see [MARKET_FUNCTION
 
 | Function | What it does |
 |---|---|
+| `OrderCredential` | The payment credential of Minswap V2's order script (`orderEnterpriseAddress` in Minswap's `deployed/mainnet/script.json`): every order waits there. |
 | `ReadOrder` | Reads a Minswap V2 order's datum: the payment credential of the wallet that gets the swap's output (the success receiver, field 3), of the wallet paid back if the batcher kills the order (the refund receiver, field 1), and the LP asset of the pool the order is for (field 5). Not ok when the datum is missing or not shaped like a Minswap V2 order. |
 | `paymentCred` | Reads the payment credential of an address written in a datum. |
 

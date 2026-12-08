@@ -33,18 +33,26 @@ func describeTxs(hashes []string) {
 	}
 	for _, tx := range txs {
 		var pools, orders []string
+		byHash := 0 // inputs at the order script whose datum is attached by hash, not inline
 		for _, in := range tx.Inputs {
-			if in.PaymentAddr.Cred == minswap.PoolCredential {
+			switch {
+			case in.PaymentAddr.Cred == minswap.PoolCredential:
 				if p, err := minswap.Parse(in.UTxO(tx)); err == nil {
-					pools = append(pools, name(p.AssetB)+"/"+name(p.AssetA))
+					pools = append(pools, name(p.AssetB)+"/"+name(p.AssetA)+" "+poolChange(tx, p))
 				}
-				continue
-			}
-			if _, ok := minswap.ReadOrder(in.InlineDatum); ok {
-				orders = append(orders, stepOf(in.InlineDatum))
+			case in.PaymentAddr.Cred == minswap.OrderCredential && in.InlineDatum == nil:
+				byHash++
+			default:
+				if _, ok := minswap.ReadOrder(in.InlineDatum); ok {
+					orders = append(orders, stepOf(in.InlineDatum))
+				}
 			}
 		}
-		fmt.Printf("            %s  pools: %s  orders: %d (%s)\n", tx.TxHash, strings.Join(pools, ", "), len(orders), strings.Join(orders, ", "))
+		fmt.Printf("            %s  pools: %s  orders: %d (%s)", tx.TxHash, strings.Join(pools, ", "), len(orders), strings.Join(orders, ", "))
+		if byHash > 0 {
+			fmt.Printf(" + %d with the datum by hash only", byHash)
+		}
+		fmt.Println()
 	}
 }
 
@@ -72,4 +80,23 @@ func name(a koios.Asset) string {
 		return string(b)
 	}
 	return a.PolicyID[:min(8, len(a.PolicyID))]
+}
+
+// poolChange is how the transaction moved pool p's reserves and LP supply:
+// "ADA +1.2K, token -300, LP same", from the pool's output with p's LP asset.
+func poolChange(tx koios.Tx, p minswap.Pool) string {
+	for _, o := range tx.Outputs {
+		q, err := minswap.Parse(o.UTxO(tx))
+		if o.PaymentAddr.Cred != minswap.PoolCredential || err != nil || q.LPAsset != p.LPAsset {
+			continue
+		}
+		lp := "LP same"
+		if q.Liquidity.Cmp(p.Liquidity) != 0 {
+			lp = "LP changed"
+		}
+		ada := float64(q.ReserveA.Int64()-p.ReserveA.Int64()) / 1e6
+		tok := q.ReserveB.Int64() - p.ReserveB.Int64()
+		return fmt.Sprintf("(ADA %+.0f, token %+d, %s)", ada, tok, lp)
+	}
+	return "(no output)"
 }

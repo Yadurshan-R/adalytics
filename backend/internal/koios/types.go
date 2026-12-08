@@ -100,6 +100,7 @@ type TxOutput struct {
 	Value       string        `json:"value"`
 	AssetList   []AssetAmount `json:"asset_list"`
 	InlineDatum *InlineDatum  `json:"inline_datum"`
+	DatumHash   string        `json:"datum_hash"` // set when the datum is attached by hash, not inline
 }
 
 // UTxO converts a transaction output into the same shape as a UTxO lookup.

@@ -86,4 +86,8 @@ func printMethods(t token) {
 		short(t.ByMethod["skipped"]), t.Batches["skipped"])
 	fmt.Printf("        ADA pool, NOT counted: ₳%s swapped inside deposits and withdrawals (zaps) in %d batches\n",
 		short(t.ByMethod["zapped"]), t.Batches["zapped"])
+	fmt.Printf("        ADA pool, transactions never read: %d\n", len(t.MissingTxs))
+	for _, h := range t.MissingTxs[:min(len(t.MissingTxs), 5)] {
+		fmt.Printf("          https://cardanoscan.io/transaction/%s\n", h)
+	}
 }

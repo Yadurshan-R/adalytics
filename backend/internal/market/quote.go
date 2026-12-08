@@ -31,6 +31,7 @@ type Quote struct {
 	// swaps inside deposits and withdrawals, neither counted (skipped.go).
 	// For volumecheck.
 	VolumeByMethod  map[string]float64 `json:"volume_24h_by_method,omitempty"`
+	MissingTxs      []string           `json:"missing_txs_24h,omitempty"` // transactions on the ADA pool never read, for volumecheck
 	BatchesByMethod map[string]int     `json:"batches_24h_by_method,omitempty"`
 	TotalSupply     float64            `json:"total_supply,omitempty"` // whole tokens given out (issued)
 	HasLogo         bool               `json:"has_logo"`

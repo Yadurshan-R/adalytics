@@ -68,7 +68,8 @@ func (t *Tracker) Quotes() []Quote {
 				}
 			}
 		}
-		if n := s.issued(); n != nil { // minus a protocol's reserve (reserves.go)
+		q.MissingTxs = missingTxs(s.history, cut.Unix()) // transactions on the pool never read (skipped.go)
+		if n := s.issued(); n != nil {                   // minus a protocol's reserve (reserves.go)
 			q.TotalSupply = scaled(n, q.Decimals)
 		}
 		q.Traders24h = len(traders)

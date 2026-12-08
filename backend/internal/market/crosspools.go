@@ -77,6 +77,11 @@ func (t *Tracker) mergeCross(states map[string][]poolState) {
 		added := 0
 		for _, st := range sts {
 			if cp.refs[st.pool.UTxO] {
+				// Listed as it is now, then read from its transaction: keep the
+				// transaction's state, so its swap counts (idlepools.go).
+				if !st.current && replaceIdle(cp, st) {
+					added++
+				}
 				continue
 			}
 			cp.refs[st.pool.UTxO] = true

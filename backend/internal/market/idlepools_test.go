@@ -9,6 +9,7 @@ import (
 
 	"cardano-analytics/internal/danogo"
 	"cardano-analytics/internal/koios"
+	"cardano-analytics/internal/minswap"
 )
 
 // TestIdleDanogoPoolIsCounted: a Danogo ADA/SNEK pool with no swap for 40
@@ -55,5 +56,30 @@ func TestEmptySideIsNotDoubled(t *testing.T) {
 	st.pool.Liquidity = big.NewInt(1)
 	if v := poolValue(cp, &st, at); v[0] != 0 || math.Abs(v[1]-100) > 1e-9 {
 		t.Errorf("sides %v, want [0 100]", v)
+	}
+}
+
+// TestTransactionReplacesIdleListing: the idle listing adds a Danogo pool as
+// it is now; then the rest of the day is read and the transaction that left
+// it so arrives (a ₳100 buy). Its state, which knows the pool it spent,
+// replaces the listing, so the swap counts.
+func TestTransactionReplacesIdleListing(t *testing.T) {
+	tr := newTracker(t, &fake{t: t})
+	pool := func(ada, snek int64) minswap.Pool {
+		return minswap.Pool{AssetB: snekAsset, LPAsset: koios.Asset{PolicyID: danogo.PoolCredential, AssetName: "5e5e"},
+			UTxO: "x#0", ReserveA: big.NewInt(ada), ReserveB: big.NewInt(snek), Liquidity: big.NewInt(7), LastSwap: testNow.Add(-5 * time.Hour)}
+	}
+	key := "Danogo:" + danogo.PoolCredential + "5e5e"
+	after, before := pool(1_100_000_000, 1820), pool(1_000_000_000, 2000)
+	tr.mu.Lock()
+	defer tr.mu.Unlock()
+	tr.mergeCross(map[string][]poolState{key: {{pool: after, order: chainOrder(9, 0), current: true}}})
+	tr.mergeCross(map[string][]poolState{key: {{pool: after, before: &before, order: chainOrder(9, 3)}}})
+	cp := tr.cross[key]
+	if len(cp.history) != 1 || cp.history[0].current || cp.history[0].before == nil {
+		t.Fatalf("history %+v: want the transaction's state alone", cp.history)
+	}
+	if legs := cp.legs[1]; len(legs) != 1 || legs[0].token != 180 {
+		t.Errorf("SNEK legs %+v, want one buy of 180", legs)
 	}
 }

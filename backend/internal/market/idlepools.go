@@ -51,7 +51,9 @@ func (t *Tracker) readIdlePools(ctx context.Context) {
 
 // idleStates reads each UTxO as a pool of DEX d and adds those holding a
 // tracked token to out, keyed as otherPool keys them ("DEX:pool ID"). Each is
-// a state with no input to compare with, so it is never taken for a swap.
+// a state with no input to compare with, so it is never taken for a swap;
+// marked current, so the same output read later from its transaction takes
+// its place (mergeCross).
 func idleStates(out map[string][]poolState, utxos []koios.UTxO, d dexScript, tracked map[koios.Asset]bool) {
 	if d.parse == nil {
 		return
@@ -62,6 +64,18 @@ func idleStates(out map[string][]poolState, utxos []koios.UTxO, d dexScript, tra
 			continue
 		}
 		key := d.dex + ":" + p.LPAsset.PolicyID + p.LPAsset.AssetName
-		out[key] = append(out[key], poolState{pool: p, height: u.BlockHeight, order: chainOrder(u.BlockHeight, 0)})
+		out[key] = append(out[key], poolState{pool: p, height: u.BlockHeight, order: chainOrder(u.BlockHeight, 0), current: true})
 	}
+}
+
+// replaceIdle swaps a pool state listed as the pool is now (current) for the
+// same output read from its transaction. It reports whether one was replaced.
+func replaceIdle(cp *crossPool, st poolState) bool {
+	for i := range cp.history {
+		if cp.history[i].pool.UTxO == st.pool.UTxO && cp.history[i].current {
+			cp.history[i] = st
+			return true
+		}
+	}
+	return false
 }

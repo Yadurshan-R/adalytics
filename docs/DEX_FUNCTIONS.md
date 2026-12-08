@@ -82,7 +82,8 @@ The pools are otherwise found through their transactions, which misses a Danogo 
 |---|---|
 | `koios.CredentialUTxOs` | Every unspent output now at the given scripts, with tokens and inline datums, page by page. |
 | `readIdlePools` | Lists the pools at `idleScripts` when due and adds those holding a tracked token to the token's pools, as their current state. The same UTxO already read from a transaction is not added twice. |
-| `idleStates` | Reads each UTxO as a pool of its DEX; a state with no input to compare with, so it is never taken for a swap. |
+| `idleStates` | Reads each UTxO as a pool of its DEX; a state with no input to compare with, so it is never taken for a swap, marked as current. |
+| `replaceIdle` | When the transaction that left a pool as listed is read later (the rest of the first day loads after the listing), its state takes the listing's place, so that swap is counted. |
 
 ## `internal/vyfi` and `internal/market/vyfi.go`
 
@@ -171,6 +172,7 @@ What each side of a pool is worth in ADA, for the TVL. ADA counts as itself and 
 | `TestPoolValueAtItsOwnRate` (`tvl_test.go`) | A side the app has no price for is valued at the pool's last swap (10 SNEK in for 5 out: ₳55 + ₳45), not as equal to the other side (₳110). |
 | `TestEmptySideIsNotDoubled` (`idlepools_test.go`) | A position out of its price range (₳0 and 200 SNEK at ₳0.5) is worth ₳100, not twice that. |
 | `TestIdleDanogoPoolIsCounted` (`idlepools_test.go`) | A Danogo pool with no swap for 40 days is added from the listing of the pools now, once; the listing is asked again only after an hour. |
+| `TestTransactionReplacesIdleListing` (`idlepools_test.go`) | A Danogo pool listed as it is now, then the transaction that left it so: the transaction's state replaces the listing and its swap (180 SNEK bought) counts. |
 | `TestEveryPoolScriptIsRead` (`dexes_test.go`) | Every pool script is listed once, Minswap V2's first, each with a parser and a DEX name. |
 | `TestScoopSplitsIntoBuysAndSells` (`sundae_test.go`) | A scoop with a ₳1,000 buy and a 500,000 SNEK sell shows only ₳600 of net change; the offers give both trades exactly, ₳2,600 of volume. |
 | `TestSundaeSwapsCountInVolume` (`sundae_test.go`) | A scoop in a SundaeSwap V3 ADA pool counts ₳1,000 in SNEK's volume, labelled SundaeSwap V3; the scooper's ₳1 fee is not volume. |

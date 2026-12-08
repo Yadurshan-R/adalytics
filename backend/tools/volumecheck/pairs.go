@@ -71,3 +71,13 @@ func printPairs(dex string, minswap, app map[string]float64) {
 		fmt.Printf("      with %-14s Minswap ₳%-9s app ₳%-9s %s\n", strings.TrimPrefix(k, dex+" "), short(minswap[k]), short(app[k]), pct(app[k], minswap[k]))
 	}
 }
+
+// printMethods shows how the app counted the Minswap V2 ADA pool's volume:
+// orders split out by wallet, batches split by their orders' offers, or
+// batches counted as the pool's net change (where a buy and a sell cancel).
+// Much volume in "net" points at batches neither split could read.
+func printMethods(t token) {
+	for _, m := range []string{"wallet", "offers", "net"} {
+		fmt.Printf("        ADA pool, by %-7s app ₳%-9s in %d batches\n", m, short(t.ByMethod[m]), t.Batches[m])
+	}
+}

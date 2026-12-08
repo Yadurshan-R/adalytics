@@ -28,9 +28,12 @@ func TestUnsplitBatchCountsBothSides(t *testing.T) {
 		got[1].Side != "sell" || got[1].AmountADA != 900 || got[1].AmountToken != 500_000 || got[1].Fill != 1 {
 		t.Fatalf("trades %+v, want a ₳1,000 buy of 550,000 and a ₳900 sell of 500,000", got)
 	}
+	if got[0].method != "offers" || got[1].method != "offers" {
+		t.Errorf("counted as %q and %q, want offers (volume_24h_by_method)", got[0].method, got[1].method)
+	}
 	// A pool change that does not fit the offers (it kept more SNEK than the
 	// sellers offered) falls back to one trade of the net change.
-	if got := tradesFrom(p, nil, offers, big.NewInt(-100_000_000), big.NewInt(600_000)); len(got) != 1 || got[0].AmountADA != 100 {
+	if got := tradesFrom(p, nil, offers, big.NewInt(-100_000_000), big.NewInt(600_000)); len(got) != 1 || got[0].AmountADA != 100 || got[0].method != "net" {
 		t.Errorf("trades %+v, want the net change alone", got)
 	}
 }

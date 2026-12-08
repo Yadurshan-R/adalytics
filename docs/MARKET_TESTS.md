@@ -78,7 +78,7 @@ Every test in `internal/market`, file by file. Run them with `go test ./internal
 |---|---|
 | `TestBatchVolumeCountsEveryOrder` | One batch: Alice buys for ₳1,000, Bob sells for ₳800. The pool moves by ₳200, but the 24h volume, the candle's volume and buys + sells must all be ₳1,800 (what Minswap shows for the pool). |
 | `TestUnsplitBatchVolume` | A batch that cannot be split into orders still counts the pool's own change, as one trade. |
-| `TestUnsplitBatchCountsBothSides` (`offertrades_test.go`) | A batch not split by wallet, with ₳1,000 of buys and 500,000 SNEK of sells, counts ₳1,900 (a buy and a sell), not its ₳100 net; a pool change that does not fit the offers falls back to the net. |
+| `TestUnsplitBatchCountsBothSides` (`offertrades_test.go`) | A batch not split by wallet, with ₳1,000 of buys and 500,000 SNEK of sells, counts ₳1,900 (a buy and a sell), not its ₳100 net, and is marked as counted by offers; a pool change that does not fit the offers falls back to the net. |
 | `TestMinswapOrderOffersADA` (`offertrades_test.go`) | A Minswap V2 order for "all its ADA minus ₳5" holding ₳1,005 offers ₳1,000; a specific ₳250 offers ₳250. |
 | `snekAt` / `swapAt` / `mustPool` | Helpers: the SNEK/ADA pool after a real swap, where both reserves move (ADA in, SNEK out, or the other way). A fake change of the ADA side alone is not a trade. |
 

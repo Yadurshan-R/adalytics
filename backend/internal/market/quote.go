@@ -24,16 +24,21 @@ type Quote struct {
 	TVLChange24h *float64           `json:"tvl_change_24h,omitempty"`     // its change over 24 hours, in percent; nil until known
 	TVLByDEX     map[string]float64 `json:"tvl_by_dex,omitempty"`         // the TVL split by DEX, for volumecheck
 	TVLByPair    map[string]float64 `json:"tvl_by_pair,omitempty"`        // and by DEX and other side ("Danogo USDC")
-	TotalSupply  float64            `json:"total_supply,omitempty"`       // whole tokens given out (issued)
-	HasLogo      bool               `json:"has_logo"`
-	Sparkline    []float64          `json:"sparkline"`              // prices over the last 24h (hourly), oldest first
-	Sparkline7d  []float64          `json:"sparkline_7d,omitempty"` // prices over the last 7 days (every 2 hours), once loaded
-	ReserveADA   float64            `json:"reserve_ada"`
-	ReserveToken float64            `json:"reserve_token"`
-	Decimals     int                `json:"decimals"`
-	PoolUTxO     string             `json:"pool_utxo,omitempty"`
-	LastSwap     *time.Time         `json:"last_swap,omitempty"`
-	UpdatedAt    *time.Time         `json:"updated_at,omitempty"`
+	// How the Minswap V2 ADA pool's 24h volume was counted: by "wallet" (each
+	// order split out), by the orders' "offers" (both sides of a batch) or as
+	// the pool's "net" change; and how many batches each. For volumecheck.
+	VolumeByMethod  map[string]float64 `json:"volume_24h_by_method,omitempty"`
+	BatchesByMethod map[string]int     `json:"batches_24h_by_method,omitempty"`
+	TotalSupply     float64            `json:"total_supply,omitempty"` // whole tokens given out (issued)
+	HasLogo         bool               `json:"has_logo"`
+	Sparkline       []float64          `json:"sparkline"`              // prices over the last 24h (hourly), oldest first
+	Sparkline7d     []float64          `json:"sparkline_7d,omitempty"` // prices over the last 7 days (every 2 hours), once loaded
+	ReserveADA      float64            `json:"reserve_ada"`
+	ReserveToken    float64            `json:"reserve_token"`
+	Decimals        int                `json:"decimals"`
+	PoolUTxO        string             `json:"pool_utxo,omitempty"`
+	LastSwap        *time.Time         `json:"last_swap,omitempty"`
+	UpdatedAt       *time.Time         `json:"updated_at,omitempty"`
 
 	// The last 24 hours of trades (MinTradeADA and up).
 	Trades24h     int      `json:"trades_24h"`

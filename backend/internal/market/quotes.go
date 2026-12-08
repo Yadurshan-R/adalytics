@@ -39,6 +39,15 @@ func (t *Tracker) Quotes() []Quote {
 			}
 			q.VolumeByDEX[cmp.Or(tr.DEX, "Minswap V2")] += tr.AmountADA
 			q.VolumeByPair[cmp.Or(tr.DEX, "Minswap V2")+" "+cmp.Or(tr.Via, "ADA")] += tr.AmountADA
+			if tr.method != "" { // the Minswap V2 ADA pool: how each batch was counted, for volumecheck
+				if q.VolumeByMethod == nil {
+					q.VolumeByMethod, q.BatchesByMethod = map[string]float64{}, map[string]int{}
+				}
+				q.VolumeByMethod[tr.method] += tr.AmountADA
+				if tr.Fill == 0 {
+					q.BatchesByMethod[tr.method]++
+				}
+			}
 			if tr.Side == "buy" {
 				q.Buys24h++
 				q.BuyVol24hADA += tr.AmountADA

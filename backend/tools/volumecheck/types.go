@@ -12,7 +12,9 @@ type token struct {
 	VolumeByPair map[string]float64 `json:"volume_24h_by_pair"` // "Danogo ADA": by DEX and other side
 	TVL          float64            `json:"tvl_ada"`            // every pool of the token on every DEX
 	TVLByDEX     map[string]float64 `json:"tvl_by_dex"`         // and split by DEX
-	TVLByPair    map[string]float64 `json:"tvl_by_pair"`        // and by DEX and the pool's other side
+	TVLByPair    map[string]float64 `json:"tvl_by_pair"`
+	ByMethod     map[string]float64 `json:"volume_24h_by_method"`  // the Minswap V2 ADA pool, by how it was counted
+	Batches      map[string]int     `json:"batches_24h_by_method"` // and how many batches each        // and by DEX and the pool's other side
 }
 
 // poolMetrics is Minswap's answer: every pool holding the token, with its

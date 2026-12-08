@@ -88,6 +88,9 @@ func main() {
 				fmt.Printf("   %-20s Minswap ₳%-9s app ₳%-9s %s\n", k, short(byType[k]), short(app), pct(app, byType[k]))
 				if app < byType[k]*0.95 || app > byType[k]*1.05 {
 					printPairs(name, byPair, t.VolumeByPair)
+					if name == "Minswap V2" {
+						printMethods(t) // pairs.go
+					}
 				}
 			} else {
 				fmt.Printf("   %-20s Minswap ₳%-9s not read yet (%.1f%% of the total)\n", k, short(byType[k]), byType[k]/total*100)

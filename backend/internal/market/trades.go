@@ -27,6 +27,7 @@ type Trade struct {
 	Wallet      string    `json:"wallet,omitempty"` // stake address of the trader; "" if not known
 	Via         string    `json:"via,omitempty"`    // the other token, for a swap in a token/token pool (AmountADA is its value then)
 	DEX         string    `json:"dex,omitempty"`    // the DEX, when not Minswap V2 (dexes.go)
+	method      string    // how a Minswap V2 ADA pool trade was counted: "wallet", "offers" or "net" (Quote.VolumeByMethod)
 }
 
 // MaxTrades is the most recent trades the API returns for one token.
@@ -77,10 +78,14 @@ func tradesFrom(p minswap.Pool, fills []fill, offers []*big.Int, diffADA, diffTo
 	var out []Trade
 	if len(fills) == 0 {
 		if sides := offerTrades(p, offers, diffADA, diffToken); sides != nil {
+			for i := range sides {
+				sides[i].method = "offers"
+			}
 			return sides
 		}
 		// The pool gives tokens when it gets ADA: tokens out is a negative diff.
 		if tr, ok := tradeFrom(p, "", diffADA, new(big.Int).Neg(diffToken)); ok {
+			tr.method = "net"
 			out = append(out, tr)
 		}
 		return out
@@ -88,6 +93,7 @@ func tradesFrom(p minswap.Pool, fills []fill, offers []*big.Int, diffADA, diffTo
 	for i, f := range fills {
 		if tr, ok := tradeFrom(p, f.wallet, f.ada, f.token); ok {
 			tr.Fill = i // tx hash and Fill tell apart two orders of one wallet in one batch
+			tr.method = "wallet"
 			out = append(out, tr)
 		}
 	}

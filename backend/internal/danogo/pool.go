@@ -64,6 +64,9 @@ func Parse(u koios.UTxO) (minswap.Pool, error) {
 		}
 	}
 	p.Liquidity = n[3]
+	if p.Band, err = band(f[6], f[7]); err != nil {
+		return p, err
+	}
 	if p.ReserveA, err = pooldatum.Held(u, p.AssetA); err != nil {
 		return p, err
 	}
@@ -90,4 +93,27 @@ func Parse(u koios.UTxO) (minswap.Pool, error) {
 		return p, errors.New("pool reserve below zero after fees")
 	}
 	return p, nil
+}
+
+// band reads the pool's price range from its datum: √(lowest price) and
+// √(highest price), each a Ratio (numerator, denominator) — Dendrite's
+// DanoPoolDatum.sqrt_lower_price and sqrt_upper_price.
+func band(lower, upper koios.PlutusData) (*minswap.Band, error) {
+	var n [4]*big.Int
+	for i, r := range []koios.PlutusData{lower, upper} {
+		if len(r.Fields) < 2 {
+			return nil, fmt.Errorf("price bound has %d fields, expected 2", len(r.Fields))
+		}
+		var err error
+		if n[2*i], err = pooldatum.Int(r.Fields[0]); err != nil {
+			return nil, err
+		}
+		if n[2*i+1], err = pooldatum.Int(r.Fields[1]); err != nil {
+			return nil, err
+		}
+		if n[2*i+1].Sign() <= 0 {
+			return nil, errors.New("price bound with a zero denominator")
+		}
+	}
+	return &minswap.Band{LowerNum: n[0], LowerDen: n[1], UpperNum: n[2], UpperDen: n[3]}, nil
 }

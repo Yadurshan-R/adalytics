@@ -96,6 +96,8 @@ Every function in the Go backend except the market package (see [MARKET_FUNCTION
 | `integer` | Reads a whole number from a pool datum field. Reserves can be larger than 64 bits, so it returns a big.Int. |
 | `pow10` | Returns 10 to the power n, used to apply a token's decimals. |
 | `scaled` | Turns an amount in the smallest unit into whole units, e.g. 1,500,000 lovelace with 6 decimals is 1.5 ADA. |
+| `MarginalPrice` (`price.go`) | The price of asset B in asset A that the next small swap gets: the reserve ratio for a constant product pool, and for a concentrated-liquidity pool (a `Band`, Danogo) the ratio of its virtual reserves. Not ok when a side is empty. |
+| `virtualReserves` (`price.go`) | Charli3 Dendrite's exact integer form of the Uniswap V3 single-band identity (`amm_types.py`): aᵥ = a + L/√P_upper, bᵥ = b + L·√P_lower. |
 
 ## `internal/minswap/order.go`
 
@@ -168,6 +170,7 @@ Run them with `go test ./...` from `backend/`. They use a fake Koios server, so 
 | `loadFixture` | testdata/snek_pools.json is real Koios output (SNEK/MIN pool and SNEK/ADA pool). |
 | `TestParseSNEKADAPool` | Reads a real SNEK/ADA pool and checks its assets, reserves and price. |
 | `TestPriceUsesTokenDecimals` | Checks that a token's decimals are applied when working out the price. |
+| `TestMarginalPrice` (`price_test.go`) | A constant product pool's price is its reserve ratio; a band from price 1 to 4 holding liquidity 1e9 at price 2.25 reads 1/2.25, not its reserve ratio 1/3; an empty side has no price. |
 
 ## `internal/api/logging_test.go`
 

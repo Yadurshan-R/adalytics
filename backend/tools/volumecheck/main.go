@@ -76,6 +76,7 @@ func main() {
 			continue
 		}
 		fmt.Printf("== %-8s app ₳%s, Minswap ₳%s: %s\n", t.Ticker, short(t.Volume), short(total), pct(t.Volume, total))
+		printPrice(t) // price.go
 		fmt.Printf("   %-20s Minswap ₳%-9s app ₳%-9s %s\n", "TVL", short(tvl), short(t.TVL), pct(t.TVL, tvl))
 		if t.TVL < tvl*0.95 || t.TVL > tvl*1.05 {
 			printTVL(t) // which DEX is off (tvl.go)

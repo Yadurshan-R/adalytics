@@ -19,6 +19,7 @@ type Audit struct {
 	MissingTxs      []string           `json:"missing_txs"` // transactions on the pool never read (missing.go)
 	Trades          []AuditTrade       `json:"trades"`      // every trade counted, oldest first
 	Untraded        []AuditTrade       `json:"untraded"`    // transactions on the pool that made no trade (time and hash only)
+	Pools           []PoolPrice        `json:"pools"`       // the token's ADA pools and their prices, deepest first (poolprices.go)
 }
 
 // AuditTrade is one trade counted in the ADA pool.
@@ -67,5 +68,6 @@ func (s *tokenState) audit(cut time.Time) Audit {
 		}
 	}
 	a.MissingTxs = missingTxs(s.history, cut.Unix())
+	a.Pools = s.poolPrices()
 	return a
 }

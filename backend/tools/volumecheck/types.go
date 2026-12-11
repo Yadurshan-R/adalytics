@@ -8,6 +8,8 @@ type token struct {
 	Ticker       string             `json:"ticker"`
 	PolicyID     string             `json:"policy_id"`
 	AssetName    string             `json:"asset_name"`
+	PriceADA     float64            `json:"price_ada"`
+	Change24h    float64            `json:"change_24h"` // percent
 	Volume       float64            `json:"volume_24h_ada"`
 	VolumeByDEX  map[string]float64 `json:"volume_24h_by_dex"`
 	VolumeByPair map[string]float64 `json:"volume_24h_by_pair"` // "Danogo ADA": by DEX and other side

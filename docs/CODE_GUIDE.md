@@ -79,7 +79,7 @@ No file is longer than 300 lines. Each one has one job.
 | `internal/koios/types.go` | The shapes of the data Koios returns |
 | `internal/koios/retry.go` | Retry timing and the rate limiter (stays under the free tier's limit) |
 | `internal/koios/parallel.go` | Runs batches of requests several at a time (KOIOS_PARALLEL, default 8) |
-| `internal/minswap/pool.go` | Reads a Minswap pool and its price from a Koios UTxO |
+| `internal/minswap/pool.go`, `price.go` | Reads a Minswap pool from a Koios UTxO; a pool's marginal price, Danogo bands included |
 | `internal/minswap/order.go` | Reads a Minswap order: which wallet gets its payout, its refund wallet and which pool it is for |
 | `internal/minswap/batch.go` | Reads the batcher's list: which output pays which order |
 | `internal/market/tracker.go` | The Tracker type and the main loop |

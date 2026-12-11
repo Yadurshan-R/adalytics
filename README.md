@@ -159,6 +159,7 @@ The [code guide](docs/CODE_GUIDE.md) explains how the parts fit together and lis
 Two small tools in `backend/tools`, run from `backend/` while the backend is running:
 
 * `go run ./tools/volumecheck` compares the app with Minswap's market page, using Minswap's public API. It waits until the backend has the full 24 hours, then for each top token:
+  * the price and 24h change, and, when the price is more than 0.5% off, each ADA pool's price and depth;
   * the 24h volume, DEX by DEX, and pair by pair (with ADA, with USDCx…) for a DEX more than 5% off;
   * for a Minswap V2 ADA pool that is off (from the app's `/api/tokens/{id}/audit`): how its volume was counted (per wallet, by the orders' offers, or as a batch's net change), any transaction on the pool the app never read, and Minswap's volume hour by hour next to the app's. For an hour that is off it lists the transactions and reads each from Koios: the pools it spent and how they moved, and the orders it filled;
   * the TVL, split DEX by DEX when it is more than 5% off.

@@ -8,7 +8,8 @@ Danogo (Dano Finance) concentrated-liquidity pools. Each pool is one UTxO at the
 
 | Function | What it does |
 |---|---|
-| `Parse` | Turns a Danogo pool UTxO into the same Pool shape as a Minswap pool. The reserves are the active ones: the UTxO's balance minus the platform fees not yet withdrawn (datum fields 3 and 4) and, on the ADA side, the 3 ADA always kept plus the collected swap fee (field 5). Liquidity is the circulating LP tokens (field 10), so adding or removing liquidity is told apart from a swap. |
+| `Parse` | Turns a Danogo pool UTxO into the same Pool shape as a Minswap pool. The reserves are the active ones: the UTxO's balance minus the platform fees not yet withdrawn (datum fields 3 and 4) and, on the ADA side, the 3 ADA always kept plus the collected swap fee (field 5). Liquidity is the circulating LP tokens (field 10), so adding or removing liquidity is told apart from a swap. The price band (fields 6 and 7, √ of the lowest and highest price) is kept for the pool's price. |
+| `band` | Reads the band: two Ratios (numerator, denominator), Dendrite's `sqrt_lower_price` and `sqrt_upper_price`. |
 
 ## `internal/market/dexes.go`
 
@@ -73,6 +74,14 @@ Minswap V1 pools sit at the script `e1317b15…`, each holding the factory token
 | Function | What it does |
 |---|---|
 | `ParseV4` | A SundaeSwap V4 pool of two assets (script `21c9b7b9…`): the reserves its datum declares (ADA first), Liquidity the circulating LP, the NFT `000de140` + identifier as its ID. Pools of more assets are not read. |
+
+## `internal/market/poolprices.go`
+
+The price each of a token's ADA pools gives, for volumecheck to compare with Minswap's (`/api/tokens/{id}/audit`). Only constant product pools (Minswap V2 and V1, SundaeSwap V3, WingRiders V2, VyFinance) and Danogo's bands are price sources; stable pools and SundaeSwap V4 follow other curves.
+
+| Function | What it does |
+|---|---|
+| `poolPrices` | The token's ADA pools on those DEXes as their latest state left them, deepest first: the ADA side and the price in ADA per whole token, from `minswap.MarginalPrice`. |
 
 ## `internal/market/idlepools.go`
 
@@ -173,6 +182,7 @@ What each side of a pool is worth in ADA, for the TVL. ADA counts as itself and 
 | `TestEmptySideIsNotDoubled` (`idlepools_test.go`) | A position out of its price range (₳0 and 200 SNEK at ₳0.5) is worth ₳100, not twice that. |
 | `TestIdleDanogoPoolIsCounted` (`idlepools_test.go`) | A Danogo pool with no swap for 40 days is added from the listing of the pools now, once; the listing is asked again only after an hour. |
 | `TestTransactionReplacesIdleListing` (`idlepools_test.go`) | A Danogo pool listed as it is now, then the transaction that left it so: the transaction's state replaces the listing and its swap (180 SNEK bought) counts. |
+| `TestPoolPrices` (`poolprices_test.go`) | SNEK's Minswap V2 pool (₳0.5) and a Minswap V1 pool written SNEK first (₳0.6), deepest first; a Minswap Stable pool is left out. |
 | `TestEveryPoolScriptIsRead` (`dexes_test.go`) | Every pool script is listed once, Minswap V2's first, each with a parser and a DEX name. |
 | `TestScoopSplitsIntoBuysAndSells` (`sundae_test.go`) | A scoop with a ₳1,000 buy and a 500,000 SNEK sell shows only ₳600 of net change; the offers give both trades exactly, ₳2,600 of volume. |
 | `TestSundaeSwapsCountInVolume` (`sundae_test.go`) | A scoop in a SundaeSwap V3 ADA pool counts ₳1,000 in SNEK's volume, labelled SundaeSwap V3; the scooper's ₳1 fee is not volume. |

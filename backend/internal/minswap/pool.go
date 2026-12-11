@@ -34,6 +34,7 @@ type Pool struct {
 	ReserveB  *big.Int
 	DecimalsB int
 	LastSwap  time.Time
+	Band      *Band // a concentrated-liquidity pool's price range (Danogo); nil for others (price.go)
 }
 
 // Parse turns one Koios UTxO into a Pool.

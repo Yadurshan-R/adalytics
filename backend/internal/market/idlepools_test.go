@@ -19,7 +19,11 @@ import (
 func TestIdleDanogoPoolIsCounted(t *testing.T) {
 	old := testNow.Add(-40 * 24 * time.Hour)
 	out := danogoOutput(t, "idle", "1000", "506000000", "1000") // ₳500 in the reserve, 1,000 SNEK
-	f := &fake{t: t, idle: []koios.UTxO{out.UTxO(koios.Tx{BlockHeight: 7, TxTimestamp: old.Unix()})}}
+	u := out.UTxO(koios.Tx{BlockHeight: 7, TxTimestamp: old.Unix()})
+	u.PaymentCred = danogo.PoolCredential // as Koios's credential_utxos gives it
+	stray := u
+	stray.PaymentCred, stray.TxHash = "not-a-pool-script", "stray" // an output at another script is not read
+	f := &fake{t: t, idle: []koios.UTxO{u, stray}}
 	tr := newTracker(t, f)
 	ctx := context.Background()
 	tr.readIdlePools(ctx)

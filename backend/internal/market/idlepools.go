@@ -2,19 +2,28 @@ package market
 
 import (
 	"context"
+	"sort"
 	"time"
 
-	"cardano-analytics/internal/danogo"
 	"cardano-analytics/internal/koios"
 )
 
 // idleScripts are the pool scripts whose pools are also listed as they are
-// now, not only found through their transactions. Danogo pools are
-// concentrated-liquidity positions: one whose price range is away from the
-// market price has no swaps for weeks, so the transaction history never
-// shows it, yet its funds are locked and Minswap's TVL counts them. The other
-// DEXes' pools trade all the time and are already found.
-var idleScripts = []string{danogo.PoolCredential}
+// now, not only found through their transactions: every DEX read besides
+// Minswap V2 (whose ADA pools are read as they are now already, reserves.go).
+// A pool that has not traded since the history read began never shows in
+// it, yet its funds are locked and Minswap's TVL counts them: a Danogo
+// position whose price band is away from the market, a quiet stable pool
+// (iUSD/USDM), a small ADA pool. DefiLlama values Cardano DEX TVL the same
+// way, from the pools as they are now (Koios credential_utxos).
+var idleScripts = func() []string {
+	list := make([]string, 0, len(otherScripts))
+	for cred := range otherScripts {
+		list = append(list, cred)
+	}
+	sort.Strings(list)
+	return list
+}()
 
 // idleEvery is how often the idle pools are listed again (new positions);
 // idleRetry is how soon after a failure.
@@ -32,33 +41,31 @@ func (t *Tracker) readIdlePools(ctx context.Context) {
 	if t.now().Before(t.idleNext) {
 		return
 	}
-	tracked := t.trackedAssets()
-	states := map[string][]poolState{}
-	for _, cred := range idleScripts { // one listing per script, so each UTxO's DEX is known
-		utxos, err := t.client.CredentialUTxOs(ctx, []string{cred})
-		if err != nil {
-			t.log.Printf("Idle pools: %v (trying again in %s)", err, idleRetry)
-			t.idleNext = t.now().Add(idleRetry)
-			return
-		}
-		idleStates(states, utxos, otherScripts[cred], tracked)
+	utxos, err := t.client.CredentialUTxOs(ctx, idleScripts) // every pool script in one paged listing
+	if err != nil {
+		t.log.Printf("Idle pools: %v (trying again in %s)", err, idleRetry)
+		t.idleNext = t.now().Add(idleRetry)
+		return
 	}
+	states := idleStates(utxos, t.trackedAssets())
 	t.mu.Lock()
 	t.mergeCross(states)
 	t.mu.Unlock()
 	t.idleNext = t.now().Add(idleEvery)
 }
 
-// idleStates reads each UTxO as a pool of DEX d and adds those holding a
-// tracked token to out, keyed as otherPool keys them ("DEX:pool ID"). Each is
-// a state with no input to compare with, so it is never taken for a swap;
-// marked current, so the same output read later from its transaction takes
-// its place (mergeCross).
-func idleStates(out map[string][]poolState, utxos []koios.UTxO, d dexScript, tracked map[koios.Asset]bool) {
-	if d.parse == nil {
-		return
-	}
+// idleStates reads each UTxO as a pool of the DEX its script belongs to
+// (payment_cred) and keeps those holding a tracked token, keyed as otherPool
+// keys them ("DEX:pool ID"). Each is a state with no input to compare with,
+// so it is never taken for a swap; marked current, so the same output read
+// later from its transaction takes its place (mergeCross).
+func idleStates(utxos []koios.UTxO, tracked map[koios.Asset]bool) map[string][]poolState {
+	out := map[string][]poolState{}
 	for _, u := range utxos {
+		d, ok := otherScripts[u.PaymentCred]
+		if !ok || d.parse == nil {
+			continue
+		}
 		p, err := d.parse(u)
 		if err != nil || !(tracked[p.AssetA] || tracked[p.AssetB]) {
 			continue
@@ -66,6 +73,7 @@ func idleStates(out map[string][]poolState, utxos []koios.UTxO, d dexScript, tra
 		key := d.dex + ":" + p.LPAsset.PolicyID + p.LPAsset.AssetName
 		out[key] = append(out[key], poolState{pool: p, height: u.BlockHeight, order: chainOrder(u.BlockHeight, 0), current: true})
 	}
+	return out
 }
 
 // replaceIdle swaps a pool state listed as the pool is now (current) for the

@@ -88,13 +88,13 @@ Where a token's price comes from. It follows the token's deepest ADA pool, as Mi
 
 ## `internal/market/idlepools.go`
 
-The pools are otherwise found through their transactions, which misses a Danogo pool with no swap in the history read: a concentrated-liquidity position whose price range is away from the market price does not trade for weeks, yet its funds are locked and Minswap's TVL counts them (in Dec 2026, ₳3.1M of USDCx's ADA pools on Danogo). So every pool now at the Danogo script is also listed (`credential_utxos`, 1,000 per page), at the start and every hour (five minutes after a failure), the way Charli3 Dendrite selects a DEX's pools by their script. The other DEXes' pools trade all the time and are already found.
+The pools are otherwise found through their transactions, which misses every pool with no swap in the history read: a Danogo position whose price band is away from the market (in Dec 2026, ₳3.1M of USDCx's ADA pools), a quiet stable pool (iUSD/USDM on Minswap Stable and WingRiders Stable), a small ADA pool (iUSD on SundaeSwap V3 and WingRiders V2). Their funds are locked and Minswap's TVL counts them, so right after a start the TVL read low (iUSD 94%, DJED 95%). So every pool now at every DEX script read besides Minswap V2 is listed too (`credential_utxos`, one paged request for all scripts, each output's DEX told by its `payment_cred`), at the start and every hour (five minutes after a failure). DefiLlama values Cardano DEX TVL the same way, from the pools as they are now. Minswap V2's ADA pools are read as they are now already.
 
 | Function | What it does |
 |---|---|
-| `koios.CredentialUTxOs` | Every unspent output now at the given scripts, with tokens and inline datums, page by page. |
+| `koios.CredentialUTxOs` | Every unspent output now at the given scripts, with tokens, inline datums and the script each is at, page by page. |
 | `readIdlePools` | Lists the pools at `idleScripts` when due and adds those holding a tracked token to the token's pools, as their current state. The same UTxO already read from a transaction is not added twice. |
-| `idleStates` | Reads each UTxO as a pool of its DEX; a state with no input to compare with, so it is never taken for a swap, marked as current. |
+| `idleStates` | Reads each UTxO as a pool of the DEX its script belongs to; a state with no input to compare with, so it is never taken for a swap, marked as current. |
 | `replaceIdle` | When the transaction that left a pool as listed is read later (the rest of the first day loads after the listing), its state takes the listing's place, so that swap is counted. |
 
 ## `internal/vyfi` and `internal/market/vyfi.go`
@@ -183,7 +183,7 @@ What each side of a pool is worth in ADA, for the TVL. ADA counts as itself and 
 | `TestTVL` (`tvl_test.go`) | A token's TVL from its Minswap V2 ADA pool, a Danogo pool and a pool against a token not followed (₳2,700), split by DEX and by pair, and +50% over 24 hours in ADA, or that times ADA's +10% in dollars. |
 | `TestPoolValueAtItsOwnRate` (`tvl_test.go`) | A side the app has no price for is valued at the pool's last swap (10 SNEK in for 5 out: ₳55 + ₳45), not as equal to the other side (₳110). |
 | `TestEmptySideIsNotDoubled` (`idlepools_test.go`) | A position out of its price range (₳0 and 200 SNEK at ₳0.5) is worth ₳100, not twice that. |
-| `TestIdleDanogoPoolIsCounted` (`idlepools_test.go`) | A Danogo pool with no swap for 40 days is added from the listing of the pools now, once; the listing is asked again only after an hour. |
+| `TestIdleDanogoPoolIsCounted` (`idlepools_test.go`) | A Danogo pool with no swap for 40 days is added from the listing of the pools now, once, and an output at another script is not read; the listing is asked again only after an hour. |
 | `TestTransactionReplacesIdleListing` (`idlepools_test.go`) | A Danogo pool listed as it is now, then the transaction that left it so: the transaction's state replaces the listing and its swap (180 SNEK bought) counts. |
 | `TestPoolPrices` (`poolprices_test.go`) | SNEK's Minswap V2 pool (₳0.5) and a Minswap V1 pool written SNEK first (₳0.6), deepest first; a Minswap Stable pool is left out. |
 | `TestPricePool` (`poolprices_test.go`) | A SundaeSwap V3 pool three times deeper than the Minswap V2 one becomes the price source (a deeper Danogo band at its edge does not); the chart's points follow its price, without wicks, and its swaps add points. |

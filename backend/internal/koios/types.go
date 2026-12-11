@@ -43,6 +43,7 @@ type UTxO struct {
 	TxHash      string        `json:"tx_hash"`
 	TxIndex     int           `json:"tx_index"`
 	Address     string        `json:"address"`
+	PaymentCred string        `json:"payment_cred"` // the address's script or key hash
 	Value       string        `json:"value"`
 	BlockHeight int           `json:"block_height"`
 	BlockTime   int64         `json:"block_time"`
@@ -106,7 +107,7 @@ type TxOutput struct {
 // UTxO converts a transaction output into the same shape as a UTxO lookup.
 func (o TxOutput) UTxO(tx Tx) UTxO {
 	return UTxO{
-		TxHash: o.TxHash, TxIndex: o.TxIndex, Address: o.PaymentAddr.Bech32, Value: o.Value,
+		TxHash: o.TxHash, TxIndex: o.TxIndex, Address: o.PaymentAddr.Bech32, PaymentCred: o.PaymentAddr.Cred, Value: o.Value,
 		BlockHeight: tx.BlockHeight, BlockTime: tx.TxTimestamp,
 		AssetList: o.AssetList, InlineDatum: o.InlineDatum,
 	}

@@ -100,7 +100,7 @@ No file is longer than 300 lines. Each one has one job.
 | `internal/sundae/v4.go` | Reads a SundaeSwap V4 pool of two assets |
 | `internal/minswap/v1.go`, `internal/minswap/stable.go` | Read Minswap V1 and Minswap stable pools |
 | `internal/wingriders/pool.go`, `internal/wingriders/order.go` | Read a WingRiders V2 pool and what an order offers |
-| `internal/vyfi/*.go`, `internal/market/vyfi.go`, `internal/market/idlepools.go` | VyFinance's pool list from its API, and its pools; Danogo pools that have not traded lately |
+| `internal/vyfi/*.go`, `internal/market/vyfi.go`, `internal/market/idlepools.go` | VyFinance's pool list from its API, and its pools; every DEX's pools as they are now, for the TVL |
 | `internal/market/tvl.go` | Each token's TVL across every DEX, now and 24 hours ago |
 | `internal/market/poolvalue.go` | What each side of a pool is worth in ADA, for the TVL |
 | `internal/market/quote.go` | The Quote type: what the API returns for one token |

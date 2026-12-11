@@ -10,6 +10,16 @@ The part of `internal/market` that works out a token's supply and decimals, and 
 | `applyInfo` | Keeps one token's asset_info: supply, fingerprint, creation time and, from the token registry, ticker, description, website and logo. |
 | `safeURL` | Keeps a registry website only if it is a plain http(s) link, so a token's metadata cannot put another kind of link on the page. |
 
+## `internal/market/cip68.go`
+
+Some tokens keep their metadata on chain (CIP-68): a reference NFT (label 100) holds a datum whose map has the token's name, description and, optionally, ticker, url, decimals and logo; the token itself carries label 333 (asset names starting `0014df10`, 24 of the 360 tracked tokens). Koios's asset_info returns it as `cip68_metadata`. It fills only what the token registry (CIP-26) left empty.
+
+| Function | What it does |
+|---|---|
+| `readCIP68` | Reads the "333" entry: Constr 0 [metadata map, version, extra], with UTF-8 byte strings (a long value may be a list of them). |
+| `logoOf` | A CIP-68 logo URI as something to serve: an embedded PNG's bytes, or an https link (ipfs:// through the ipfs.io gateway); anything else is left out. |
+| `applyCIP68` | Fills the ticker, description, website and logo the registry left empty. The logo endpoint redirects to a linked logo. |
+
 ## `internal/market/tokens.go`
 
 | Function | What it does |

@@ -35,7 +35,7 @@ func (t *Tracker) Quotes() []Quote {
 			q.TotalSupply = scaled(n, q.Decimals)
 		}
 		q.Periods = periodsOf(s, now) // 5m, 1h, 4h and 24h: change, volume, buys and sells
-		q.HasLogo = len(s.logo) > 0
+		q.HasLogo = len(s.logo) > 0 || s.logoURL != ""
 		q.TVLADA, q.TVLByDEX, q.TVLByPair, q.TVLChange24h = s.tvlNow(now, t.usdAt)
 		if len(s.points) > 0 {
 			q.Change24h = changePct(s.points, cut.Unix())
@@ -101,14 +101,15 @@ func (t *Tracker) Chart(id, rangeKey string, candlesticks bool) (Quote, Range, [
 	return Quote{}, r, nil, nil, fmt.Errorf("unknown token %q", id)
 }
 
-// Logo returns a token's PNG logo from the token registry, if it has one.
-func (t *Tracker) Logo(id string) ([]byte, bool) {
+// Logo returns a token's logo: PNG bytes (token registry, or embedded in its
+// CIP-68 metadata), or else a link to its CIP-68 logo; ok is false without one.
+func (t *Tracker) Logo(id string) (png []byte, link string, ok bool) {
 	t.mu.RLock()
 	defer t.mu.RUnlock()
 	for _, s := range t.states {
-		if strings.EqualFold(s.slug, id) && len(s.logo) > 0 {
-			return s.logo, true
+		if strings.EqualFold(s.slug, id) && (len(s.logo) > 0 || s.logoURL != "") {
+			return s.logo, s.logoURL, true
 		}
 	}
-	return nil, false
+	return nil, "", false
 }

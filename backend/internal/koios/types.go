@@ -29,6 +29,10 @@ type PlutusData struct {
 	Int         *json.Number `json:"int,omitempty"`
 	Bytes       *string      `json:"bytes,omitempty"`
 	List        []PlutusData `json:"list,omitempty"` // a bare list, as Danogo stores its tokens
+	Map         []struct {
+		K PlutusData `json:"k"`
+		V PlutusData `json:"v"`
+	} `json:"map,omitempty"` // key-value pairs, as CIP-68 token metadata is stored
 }
 
 // InlineDatum is the data attached to a UTxO: raw bytes and decoded value.
@@ -133,4 +137,5 @@ type AssetInfo struct {
 		Logo        string `json:"logo"` // base64 PNG
 		Decimals    int    `json:"decimals"`
 	} `json:"token_registry_metadata"`
+	CIP68 map[string]PlutusData `json:"cip68_metadata"` // on-chain metadata by CIP-67 label ("333": a fungible token)
 }

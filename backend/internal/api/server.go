@@ -166,15 +166,20 @@ func New(tracker *market.Tracker, log *slog.Logger) *Server {
 		writeJSON(w, http.StatusOK, map[string]any{"ticker": quote.Ticker, "periods": periods})
 	})
 
-	// A token's logo from the Cardano token registry (PNG). Browsers cache it for a day.
+	// A token's logo: the PNG from the Cardano token registry (CIP-26), or a
+	// redirect to its on-chain CIP-68 logo. Browsers cache it for a day.
 	mux.HandleFunc("GET /api/tokens/{ticker}/logo", func(w http.ResponseWriter, r *http.Request) {
-		png, ok := tracker.Logo(r.PathValue("ticker"))
+		png, link, ok := tracker.Logo(r.PathValue("ticker"))
 		if !ok {
 			http.NotFound(w, r)
 			return
 		}
-		w.Header().Set("Content-Type", "image/png")
 		w.Header().Set("Cache-Control", "public, max-age=86400")
+		if len(png) == 0 {
+			http.Redirect(w, r, link, http.StatusFound)
+			return
+		}
+		w.Header().Set("Content-Type", "image/png")
 		w.Write(png)
 	})
 

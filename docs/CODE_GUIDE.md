@@ -115,7 +115,7 @@ No file is longer than 300 lines. Each one has one job.
 | `internal/market/periods.go` | Trading over 5m, 1h, 4h and 24h for the activity box |
 | `internal/market/quotes.go` | What the API reads: token list, charts, logos |
 | `internal/market/trades.go` | Trades: how a pool change becomes trades, and the trades list |
-| `internal/market/details.go` | Supply, logos and links |
+| `internal/market/details.go`, `cip68.go` | Supply, logos and links, from the token registry and on-chain CIP-68 metadata |
 | `internal/market/reserves.go` | Supply given out: leaves out tokens a protocol pre-minted and holds (Djed) |
 | `internal/market/progress.go` | Loading progress for the loading page |
 | `internal/market/note.go` | The backend's log messages |

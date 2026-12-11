@@ -125,6 +125,7 @@ Every test in `internal/market`, file by file. Run them with `go test ./internal
 |---|---|
 | `TestDetailsRunOneAtATime` | While a details run is going on, the next check does not start another; once it ends, the next one can. |
 | `TestDetailsLoadAgainAfterAFailure` | Koios fails the first asset_info request: nothing is kept as loaded, and the next try reads the token's logo and creation time. |
+| `TestCIP68Fills` (`cip68_test.go`) | A token with no registry entry gets its ticker, description, website and ipfs logo (through a gateway) from CIP-68 metadata; a registry description is kept; a logo that is not a picture link is left out. |
 
 ## `internal/market/fills_test.go`
 

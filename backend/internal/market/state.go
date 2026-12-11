@@ -24,7 +24,8 @@ type tokenState struct {
 	cross      []*crossPool    // token/token pools this token is in (crosspools.go)
 	supply     *big.Int        // total supply in the smallest unit, from asset_info
 	reserved   *big.Int        // part of supply in its protocol's reserve, not given out (reserves.go)
-	logo       []byte          // PNG from the token registry
+	logo       []byte          // PNG from the token registry, or embedded in CIP-68 metadata
+	logoURL    string          // else a CIP-68 logo link (https, ipfs through a gateway) to redirect to
 	info       Quote           // fingerprint, created, description and website from asset_info
 	infoDone   bool            // asset_info answered for this token (details.go)
 	quote      Quote

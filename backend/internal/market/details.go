@@ -89,6 +89,7 @@ func applyInfo(s *tokenState, info koios.AssetInfo) {
 			s.logo = png
 		}
 	}
+	applyCIP68(s, info.CIP68) // on-chain metadata, where the registry has none (cip68.go)
 }
 
 // safeURL keeps a registry website only if it is a plain http(s) link, so a

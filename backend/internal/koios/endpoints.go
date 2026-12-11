@@ -128,7 +128,7 @@ func (c *Client) AssetInfos(ctx context.Context, assets []Asset) ([]AssetInfo, e
 	}
 	body := map[string]any{"_asset_list": list}
 	var out []AssetInfo
-	err := c.do(ctx, c.http, http.MethodPost, "/asset_info?select=policy_id,asset_name,fingerprint,creation_time,total_supply,token_registry_metadata", body, &out)
+	err := c.do(ctx, c.http, http.MethodPost, "/asset_info?select=policy_id,asset_name,fingerprint,creation_time,total_supply,token_registry_metadata,cip68_metadata", body, &out)
 	return out, err
 }
 

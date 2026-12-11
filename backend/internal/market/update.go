@@ -94,8 +94,7 @@ func (t *Tracker) update(ctx context.Context) {
 		if len(fresh) == 0 {
 			// No swap, or Koios has not indexed the swap's block yet (then the
 			// pool stays "spent" and is read again next minute).
-			now := t.now()
-			s.quote.UpdatedAt, s.quote.Error = &now, ""
+			s.quote.Error = ""
 			t.mu.Unlock()
 			continue
 		}

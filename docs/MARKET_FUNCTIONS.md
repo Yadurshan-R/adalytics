@@ -2,13 +2,11 @@
 
 Every function in `internal/market`, the package that reads the Minswap pools and keeps prices, history and trades in memory. Each one also has the same comment above it in the code. The rest of the backend is in [BACKEND_FUNCTIONS.md](BACKEND_FUNCTIONS.md). The tests are in [MARKET_TESTS.md](MARKET_TESTS.md). Supply, decimals, chart points and candles (`details.go`, `tokens.go`, `reserves.go`, `history.go`, `points.go`) are in [SUPPLY_AND_CANDLES_FUNCTIONS.md](SUPPLY_AND_CANDLES_FUNCTIONS.md). Other DEXes and pools of two tokens (`dexes.go`, `crosspools.go`, `crosstrades.go`, and the `danogo` package) are in [DEX_FUNCTIONS.md](DEX_FUNCTIONS.md).
 
-## `internal/market/activity.go`
+## `internal/market/note.go`
 
 | Function | What it does |
 |---|---|
-| `Note` | Writes a message to the log and, while the first load is running, also keeps it for the loading page. It is exported so main can report Koios retries ("Koios is busy, trying again in 15s") the same way. Do not call Note while holding t.mu: it takes the lock itself. |
-| `recentActivity` | Returns the kept messages, newest first, as a copy so the caller can use it after the lock is released. Call with t.mu held. |
-| `timeLeft` | Guesses the seconds left in the first load from how long it has taken so far and how far it has got. It returns 0 (unknown) until at least 5% is done, because earlier guesses jump around too much. |
+| `Note` | Writes a message about the backend's work to the log. It is exported so main can report Koios retries ("Koios is busy, trying again in 15s") the same way. |
 
 ## `internal/market/backfill.go`
 
@@ -32,14 +30,6 @@ Every function in `internal/market`, the package that reads the Minswap pools an
 |---|---|
 | `weekStart` / `monthStart` | The Monday 00:00 UTC of t's week, and the 1st 00:00 UTC of its month. |
 | `candleStarts` | Where each candle starts between from and to: the first whole step at or after from (a multiple of the size, or the first Monday or 1st for 1W and 1M), so a first candle that began before the history, and would miss part of its time, is left out. The last candle is the running one. |
-
-## `internal/market/policy.go`
-
-| Function | What it does |
-|---|---|
-| `canMint` | Says whether a native script could still allow a mint now or later: a key can always sign, "before" closes at its slot, "after" opens at its slot; all, any and atLeast combine their parts. |
-| `state` | The policy as the page shows it: "locked" (no more can be minted), "open", "script" (Plutus) or "unknown". Worked out at each request, so a time lock that passes turns into "locked" without reading again. |
-| `readPolicies` | Reads the minting script of each policy with script_info, 25 per request. |
 
 ## `internal/market/format.go`
 
@@ -75,10 +65,8 @@ The `Trade` type, how a pool change becomes trades, and a token's recent trades 
 | `replaceCurrent` | Swaps a pool state found at startup (as the pool is now) for the same pool output read from its transaction, which has the wallets and its place in the block. |
 | `tradesFrom` | Turns a swap into trades: one per wallet when the transaction was split into fills; else, when its orders' offers are known, one trade for the buyers and one for the sellers (`offerTrades`); otherwise one trade without a wallet from the change in the pool's reserves. Each trade keeps its order's number (`Fill`), because one wallet can have two orders in one batch. |
 | `offerTrades` | Splits a Minswap V2 batch that could not be split by wallet into its two sides from what its orders offered: the buyers paid the ADA they offered and got the tokens the pool did not keep, the sellers the other way round. A buy and a sell in one batch no longer cancel out. This is how Indigo's Iris counts Minswap V2 orders, each by its own offer. Nil when the pool's change does not fit the offers. |
-| `skippedSwaps` (`skipped.go`) | Measures, for volumecheck, the swaps of a Minswap V2 batch that also added or removed liquidity, which `rebuild` does not count: the ADA the swap orders offered, tokens valued at the pool's price before. A Minswap V2 batch can hold every kind of order for its pool at once (Minswap's spec, "Batching 1 Pool"). |
-| `liquiditySwap` (`skipped.go`) | Estimates, for volumecheck, the swap hidden inside a Minswap V2 deposit or withdrawal (a zap): beyond its share of the LP change, what the ADA reserve moved. Deposit: (ΔADA − r × ADA) / (1 + r); withdrawal: ΔADA − r × ADA, with r = ΔL / L (Minswap's `formula.md`). |
-| `missingTxs` (`skipped.go`) | Lists the transactions on a token's Minswap V2 ADA pool in the last 24 hours that were never read: each transaction spends the output the one before it left, so a state whose input is not the previous state's output means the transaction that made that input is missing (its hash is in the input). For volumecheck. |
-| `Audit`, `audit` (`audit.go`) | One token's Minswap V2 ADA pool over 24 hours for volumecheck (`/api/tokens/{id}/audit`): its volume and batches by how they were counted (by wallet, by offers, net; and left out: skipped, zapped), the transactions never read, every trade with its time and transaction, and the transactions on the pool that made no trade. Kept off the token list, which the site loads every few seconds. |
+| `missingTxs` (`missing.go`) | Lists the transactions on a token's Minswap V2 ADA pool in the last 24 hours that were never read: each transaction spends the output the one before it left, so a state whose input is not the previous state's output means the transaction that made that input is missing (its hash is in the input). For volumecheck. |
+| `Audit`, `audit` (`audit.go`) | One token's Minswap V2 ADA pool over 24 hours for volumecheck (`/api/tokens/{id}/audit`): its volume and batches by how they were counted (by wallet, by offers, net), the transactions never read, every trade with its time and transaction, and the transactions on the pool that made no trade. Kept off the token list, which the site loads every few seconds. |
 | `tradeFrom` | Makes one trade from ADA into the pool and tokens to the trader: both positive is a buy, both negative a sell. Dust below MinTradeADA is left out. |
 | `Trades` | Returns a token's most recent trades of the last 24 hours, newest first, at most limit (and never more than MaxTrades). |
 
@@ -118,7 +106,7 @@ Minswap does not swap each order on its own: a batcher swaps several people's or
 |---|---|
 | `History` | Returns how much history is loaded and which chart ranges are ready. |
 | `setBoot` | Changes the first load's progress safely while other code reads it. |
-| `bootLoading` | Turns the first load's progress into steps and one percentage: listing 0-20%, the newest hour 20-35%, other tokens' pools 35-90%, details 90-100%. Call with t.mu held. |
+| `bootLoading` | Turns the first load's progress into one percentage: listing 0-20%, the newest hour 20-35%, other tokens' pools 35-90%, details 90-100%. Call with t.mu held. |
 | `rangeReady` | Reports whether the whole range is loaded. Call with t.mu held. |
 
 ## `internal/market/quotes.go`
@@ -126,7 +114,6 @@ Minswap does not swap each order on its own: a batcher swaps several people's or
 | Function | What it does |
 |---|---|
 | `Quotes` | Returns the top TopN tokens ranked by 24h trading volume. Only tokens with a Minswap pool holding at least MinPoolADA are ranked; tokens that did not trade in 24h follow, by pool size. |
-| `sparkline` | The price at every step from start to end, for the list's small lines. |
 | `usdPerADA` | The ADA/USD rate from the USDM pool (1 USDM ≈ 1 USD), or 0 if that pool is not tracked. Call with t.mu held. |
 | `Chart` | Returns one token's chart for a range (24H, 7D, 30D): evenly spaced line points, or candles when candles is true. The candle chart on the site uses `Candles` instead. |
 | `Logo` | Returns a token's PNG logo from the token registry, if it has one. |

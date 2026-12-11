@@ -48,7 +48,6 @@ Every function in the Go backend except the market package (see [MARKET_FUNCTION
 | `CredentialUTxOs` (`credutxos.go`) | Every unspent output now at the given scripts (`credential_utxos`), page by page: each pool of a DEX, traded lately or not (`idlepools.go`). |
 | `CredentialTxs` | Lists every transaction of the pool scripts from a block height on (newest first). Koios returns at most 1000 rows per page, so it pages through; progress, if set, is called after each page. |
 | `AssetInfos` | Returns supply and registry details for several tokens in one request. |
-| `ScriptInfos` | Reads scripts by hash, 25 per call. A token's policy ID is the hash of its minting script, so this tells whether more can be minted. |
 | `TxInfo` | Returns transactions with their inputs and outputs, assets and inline datums. The inputs show which wallets' orders a batch swapped. |
 | `TxContracts` | Returns only the scripts each transaction ran, with their redeemers. A separate, smaller request than TxInfo, made only for the few batches where one wallet placed several orders. |
 

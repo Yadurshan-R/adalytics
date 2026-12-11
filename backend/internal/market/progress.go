@@ -22,22 +22,9 @@ type RangeStatus struct {
 	Ready    bool   `json:"ready"`
 }
 
-// LoadStep is one step of the first load, for the loading screen.
-type LoadStep struct {
-	Key   string `json:"key"`   // trades_found, reading, quiet, details
-	State string `json:"state"` // done, active or todo
-	Done  int    `json:"done"`
-	Total int    `json:"total,omitempty"`
-}
-
 // Loading is the progress of the first load, shown until the list is ready.
 type Loading struct {
-	Percent        int        `json:"percent"`
-	Steps          []LoadStep `json:"steps"`
-	ElapsedSeconds int        `json:"elapsed_seconds"`        // since the first load started
-	LeftSeconds    int        `json:"left_seconds,omitempty"` // estimate; 0 while unknown
-	Requests       int64      `json:"requests"`               // Koios requests sent so far
-	Activity       []Activity `json:"activity"`               // what the backend did, newest first
+	Percent int `json:"percent"`
 }
 
 // History says how much history is loaded.
@@ -82,21 +69,11 @@ func (t *Tracker) setBoot(f func(b *bootProgress)) {
 	t.mu.Unlock()
 }
 
-// bootLoading turns the first load's progress into steps and one percentage:
-// listing 0-20%, the newest hour 20-35%, other tokens' pools 35-90%,
-// details 90-100%.
+// bootLoading turns the first load's progress into one percentage: listing
+// 0-20%, the newest hour 20-35%, other tokens' pools 35-90%, details 90-100%.
 // Call with t.mu held.
 func (t *Tracker) bootLoading() *Loading {
 	b := t.boot
-	state := func(step int) string {
-		switch {
-		case b.step > step:
-			return "done"
-		case b.step == step:
-			return "active"
-		}
-		return "todo"
-	}
 	frac := func(done, total int) float64 {
 		if total <= 0 {
 			return 0
@@ -114,25 +91,7 @@ func (t *Tracker) bootLoading() *Loading {
 	default:
 		pct = 97
 	}
-	l := &Loading{
-		Percent:  int(pct),
-		Activity: t.recentActivity(),
-		Steps: []LoadStep{
-			{Key: "trades_found", State: state(0), Done: b.found},
-			{Key: "reading", State: state(1), Done: b.read, Total: b.found},
-			{Key: "quiet", State: state(2), Done: b.quietDone, Total: b.quietTotal},
-			{Key: "details", State: state(3)},
-		},
-	}
-	if !t.bootStart.IsZero() {
-		elapsed := t.now().Sub(t.bootStart)
-		l.ElapsedSeconds = int(elapsed / time.Second)
-		l.LeftSeconds = timeLeft(elapsed, l.Percent)
-	}
-	if t.client != nil {
-		l.Requests = t.client.Requests()
-	}
-	return l
+	return &Loading{Percent: int(pct)}
 }
 
 // rangeReady reports whether the whole range is loaded. Call with t.mu held.

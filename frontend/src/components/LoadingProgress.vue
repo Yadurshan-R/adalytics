@@ -4,7 +4,7 @@
      loads after, shown by the bar above the token list. -->
 <script setup>
 defineProps({
-  loading: { type: Object, required: true }, // { percent } (the backend also sends its steps; not shown)
+  loading: { type: Object, required: true }, // { percent }
 })
 </script>
 

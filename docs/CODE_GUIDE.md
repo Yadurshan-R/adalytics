@@ -117,9 +117,8 @@ No file is longer than 300 lines. Each one has one job.
 | `internal/market/trades.go` | Trades: how a pool change becomes trades, and the trades list |
 | `internal/market/details.go` | Supply, logos and links |
 | `internal/market/reserves.go` | Supply given out: leaves out tokens a protocol pre-minted and holds (Djed) |
-| `internal/market/policy.go` | Whether a token's minting policy is locked or open |
 | `internal/market/progress.go` | Loading progress for the loading page |
-| `internal/market/activity.go` | The live activity feed for the loading page |
+| `internal/market/note.go` | The backend's log messages |
 | `internal/market/history.go` | Chart ranges, chart points, candles and price changes |
 | `internal/market/points.go` | One chart point per pool state: price, volume, and the order prices that make the wicks |
 | `internal/market/candles.go` | Candle sizes (5m to 1M) and how far back each goes |

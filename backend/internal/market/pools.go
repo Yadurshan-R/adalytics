@@ -92,7 +92,6 @@ func (t *Tracker) readPools(ctx context.Context, txs []koios.ListedTx, progress 
 			if _, _, pools := ordersAndPayouts(tx); st.fills == nil && pools == 1 { // not split by wallet: by its orders' offers
 				st.offers = batchOffers(tx, p, minswapOrder)
 			}
-			st.skipped, st.zapped = skippedSwaps(tx, p, st.before), liquiditySwap(p, st.before) // measured for volumecheck
 			found[s] = append(found[s], st)
 		}
 	}
@@ -181,7 +180,5 @@ func (t *Tracker) rebuild(s *tokenState) {
 	s.quote.ReserveADA = p.ReserveADA()
 	s.quote.ReserveToken = p.ReserveToken()
 	s.quote.Decimals = p.DecimalsB
-	s.quote.PoolUTxO = p.UTxO
 	s.quote.LastSwap = &lastSwap
-	s.quote.UpdatedAt = &now
 }

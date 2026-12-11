@@ -55,7 +55,7 @@ Every test in `internal/market`, file by file. Run them with `go test ./internal
 |---|---|
 | `TestBackfillLoadsOlderHistory` | Checks that 7 days of history are loaded in the background, and that the 7D chart and change appear only once they are. |
 | `TestBackfillWhileUpdating` | The background history load runs while the minute updates and the API read the same tokens; run them together so the race detector can check it. |
-| `TestLoadingProgress` | Checks the loading screen's steps and percentage. |
+| `TestLoadingProgress` | Checks the loading screen's percentage. |
 
 ## `internal/market/periods_test.go`
 
@@ -80,10 +80,8 @@ Every test in `internal/market`, file by file. Run them with `go test ./internal
 | `TestUnsplitBatchVolume` | A batch that cannot be split into orders still counts the pool's own change, as one trade. |
 | `TestUnsplitBatchCountsBothSides` (`offertrades_test.go`) | A batch not split by wallet, with ₳1,000 of buys and 500,000 SNEK of sells, counts ₳1,900 (a buy and a sell), not its ₳100 net, and is marked as counted by offers; a pool change that does not fit the offers falls back to the net. |
 | `TestMinswapOrderOffersADA` (`offertrades_test.go`) | A Minswap V2 order for "all its ADA minus ₳5" holding ₳1,005 offers ₳1,000; a specific ₳250 offers ₳250. |
-| `TestSkippedSwaps` (`skipped_test.go`) | A batch with a ₳1,000 buy, a 400 SNEK sell and a deposit that raised the LP supply: ₳1,200 of swaps not counted; nothing when the LP supply did not change. |
-| `TestLiquiditySwap` (`skipped_test.go`) | A ₳100 zap-in that Minswap's formula swaps ₳48.88 of reads ₳48.89; a 10% zap-out to SNEK reads the ₳100 swapped back; a balanced deposit and a plain swap read 0. |
 | `TestMissingTxs` (`skipped_test.go`) | A state that spent `b#0` instead of the previous state's output shows transaction `b` as never read; states before the 24 hours are not checked. |
-| `TestAudit` (`audit_test.go`) | An ADA pool buy and both sides of a batch split by offers are audited (₳100 by wallet, ₳300 by offers in one batch); a trade in another pool or older than 24 hours is not; ₳50 of swaps left out of a liquidity batch counts as skipped, and its transaction, which made no trade, is listed as untraded. |
+| `TestAudit` (`audit_test.go`) | An ADA pool buy and both sides of a batch split by offers are audited (₳100 by wallet, ₳300 by offers in one batch); a trade in another pool or older than 24 hours is not; a pool transaction that made no trade is listed as untraded. |
 | `snekAt` / `swapAt` / `mustPool` | Helpers: the SNEK/ADA pool after a real swap, where both reserves move (ADA in, SNEK out, or the other way). A fake change of the ADA side alone is not a trade. |
 
 ## `internal/market/tracker_test.go`

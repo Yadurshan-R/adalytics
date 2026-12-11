@@ -158,7 +158,10 @@ The [code guide](docs/CODE_GUIDE.md) explains how the parts fit together and lis
 
 Two small tools in `backend/tools`, run from `backend/` while the backend is running:
 
-* `go run ./tools/volumecheck` first checks that the backend has loaded the full 24 hours (if not, it says so and stops, since the volume would read low), then compares each token's 24h volume with Minswap's market page, DEX by DEX, using Minswap's public API. When a DEX the app reads is more than 5% off, it also shows that DEX pair by pair (with ADA, with USDCx…), to find the pool that is off; for the Minswap V2 ADA pool it also shows how much was counted per wallet, by the orders' offers, or as a batch's net change, and the swaps not counted because their batch also added or removed liquidity or because they happened inside a deposit or withdrawal (a zap), and any transaction on the pool the app never read, with a link to it (from the app's `/api/tokens/{id}/audit`); then Minswap's volume for that pool window by window (its timeseries API) next to the app's trades in the same window; for a window that is off, it lists the app's trades and the pool's transactions there and reads each from Koios: which Minswap pools it spent and how their reserves moved, what orders it filled, and how many orders carry their datum by hash only. It also compares each token's TVL with Minswap's and, when that is more than 5% off, splits it DEX by DEX.
+* `go run ./tools/volumecheck` compares the app with Minswap's market page, using Minswap's public API. It waits until the backend has the full 24 hours, then for each top token:
+  * the 24h volume, DEX by DEX, and pair by pair (with ADA, with USDCx…) for a DEX more than 5% off;
+  * for a Minswap V2 ADA pool that is off (from the app's `/api/tokens/{id}/audit`): how its volume was counted (per wallet, by the orders' offers, or as a batch's net change), any transaction on the pool the app never read, and Minswap's volume hour by hour next to the app's. For an hour that is off it lists the transactions and reads each from Koios: the pools it spent and how they moved, and the orders it filled;
+  * the TVL, split DEX by DEX when it is more than 5% off.
 * `go run ./tools/measuredelay` measures how long a swap takes to reach the app.
 
 ## Current limits

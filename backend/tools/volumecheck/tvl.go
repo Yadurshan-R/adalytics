@@ -5,6 +5,10 @@ import (
 	"sort"
 )
 
+// minRow is the smallest pool shown in the TVL breakdown (₳): smaller ones,
+// often empty, only add noise.
+const minRow = 100
+
 // printTVL shows a token's TVL DEX by DEX, Minswap's (liquidity_currency of
 // every pool holding the token) next to the app's (tvl_by_dex), and under a
 // DEX that is more than 5% off, the same pool by pool (DEX and the pool's
@@ -40,7 +44,7 @@ func printTVL(t token) {
 			continue
 		}
 		for _, k := range keys(byPair, t.TVLByPair) {
-			if len(k) > len(dex) && k[:len(dex)+1] == dex+" " {
+			if len(k) > len(dex) && k[:len(dex)+1] == dex+" " && max(byPair[k], t.TVLByPair[k]) >= minRow {
 				fmt.Printf("        %-26s Minswap ₳%-9s app ₳%-9s %s\n", k[len(dex)+1:], short(byPair[k]), short(t.TVLByPair[k]), pct(t.TVLByPair[k], byPair[k]))
 			}
 		}

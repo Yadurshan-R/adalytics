@@ -54,8 +54,6 @@ type Tracker struct {
 	coveredFrom time.Time             // history is complete from this time until now
 	historyDone bool                  // the whole span has been loaded
 	boot        bootProgress          // where the first load is, for the loading screen
-	bootStart   time.Time             // when the first load started
-	activity    []Activity            // recent messages for the loading page (see activity.go)
 	cross       map[string]*crossPool // token/token pools by LP asset name (crosspools.go)
 	vyfi        vyfiBook              // VyFinance pools, from its API (vyfi.go); its own lock
 	idleNext    time.Time             // when to list the pools that may sit idle again (idlepools.go)

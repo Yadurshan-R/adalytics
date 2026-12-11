@@ -3,7 +3,6 @@ package market
 import (
 	"context"
 	"encoding/base64"
-	"errors"
 	"math/big"
 	"net/url"
 	"strings"
@@ -19,22 +18,15 @@ const infoBatch = 5
 
 // loadInfo reads total supply, ticker, logo and creation time for every
 // tracked token still without them (asset_info, infoBatch tokens per request,
-// two at a time), and each token's minting policy (script_info,
-// policy.go). Every batch that arrives is kept; a batch that fails is asked
+// two at a time). Every batch that arrives is kept; a batch that fails is asked
 // for again on the next try (every interval), with only the tokens still
 // missing. Prices work meanwhile.
 func (t *Tracker) loadInfo(ctx context.Context) {
 	t.mu.RLock()
 	var missing []*tokenState
-	var policies []string
-	seen := map[string]bool{}
 	for _, s := range t.tracked() {
 		if !s.infoDone {
 			missing = append(missing, s)
-		}
-		if p := s.token.Asset.PolicyID; s.mint == nil && !seen[p] {
-			seen[p] = true
-			policies = append(policies, p)
 		}
 	}
 	t.mu.RUnlock()
@@ -65,19 +57,9 @@ func (t *Tracker) loadInfo(ctx context.Context) {
 		}
 		return nil
 	})
-	mints, err := t.readPolicies(ctx, policies)
-	if err != nil && !errors.Is(err, context.Canceled) {
-		t.log.Printf("Could not read minting policies: %v (trying again in %s)", err, t.interval)
-	}
-
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	for _, s := range t.tracked() {
-		if m := mints[s.token.Asset.PolicyID]; m != nil {
-			s.mint = m
-		}
-	}
-	t.infoReady = failed == 0 && err == nil
+	t.infoReady = failed == 0
 	if failed > 0 && ctx.Err() == nil {
 		t.log.Printf("Token details: %d of %d requests failed, asking for those tokens again in %s", failed, batches, t.interval)
 	} else if len(missing) > 0 {

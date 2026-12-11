@@ -8,9 +8,8 @@ const REFRESH_WHILE_LOADING_MS = 15_000 // 7D / 30D still loading
 const REFRESH_WHILE_DAY_MS = 5_000 // the rest of the first 24 hours is loading: numbers fill in
 
 const tokens = ref([])
-const history = ref({ days: 0, done: false, ranges: [], sparkline_days: 1 })
+const history = ref({ days: 0, done: false, ranges: [] })
 const error = ref('')
-const updatedAt = ref(null)
 const firstLoad = ref(true)
 let timer = null
 let users = 0
@@ -23,7 +22,6 @@ async function load() {
     const data = await res.json()
     tokens.value = data.tokens ?? []
     if (data.history) history.value = data.history
-    updatedAt.value = new Date()
     error.value = ''
   } catch (e) {
     error.value = e instanceof TypeError
@@ -76,5 +74,5 @@ export function useTokens() {
   // The backend is still reading history from Koios.
   const loading = computed(() => firstLoad.value || (tokens.value.length > 0 && tokens.value.every((t) => t.status === 'loading')))
 
-  return { tokens, history, day, error, updatedAt, loading, reload: load }
+  return { tokens, history, day, error, loading, reload: load }
 }

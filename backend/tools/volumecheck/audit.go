@@ -35,7 +35,7 @@ type bucket struct {
 
 // printAudit shows, for a Minswap V2 ADA pool that is off, how the app
 // counted its volume (by wallet, by the orders' offers, as a batch's net
-// change, and what it left out), the transactions it never read, and then
+// change), the transactions it never read, and then
 // Minswap's volume for the pool window by window next to the app's trades
 // in the same window, to find when the two part.
 func printAudit(t token, adaPool string) {
@@ -47,10 +47,6 @@ func printAudit(t token, adaPool string) {
 	for _, m := range []string{"wallet", "offers", "net"} {
 		fmt.Printf("        ADA pool, by %-7s app ₳%-9s in %d batches\n", m, short(a.ByMethod[m]), a.Batches[m])
 	}
-	fmt.Printf("        ADA pool, NOT counted: ₳%s of swaps in %d batches that also added or removed liquidity\n",
-		short(a.ByMethod["skipped"]), a.Batches["skipped"])
-	fmt.Printf("        ADA pool, NOT counted: ₳%s swapped inside deposits and withdrawals (zaps) in %d batches\n",
-		short(a.ByMethod["zapped"]), a.Batches["zapped"])
 	fmt.Printf("        ADA pool, transactions never read: %d\n", len(a.MissingTxs))
 	for _, h := range a.MissingTxs[:min(len(a.MissingTxs), 5)] {
 		fmt.Printf("          https://cardanoscan.io/transaction/%s\n", h)

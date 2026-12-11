@@ -22,11 +22,6 @@ import (
 // (readDay in day.go), and after it the older history (backfill).
 func (t *Tracker) loadHistory(ctx context.Context) {
 	start, before := time.Now(), t.client.Requests()
-	t.mu.Lock()
-	if t.bootStart.IsZero() {
-		t.bootStart = t.now() // kept if the first try fails and is run again
-	}
-	t.mu.Unlock()
 
 	t.Note("Asking Koios for the newest Cardano block…")
 	tip, err := t.client.Tip(ctx)

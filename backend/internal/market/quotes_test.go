@@ -54,8 +54,8 @@ func TestTradesFromSwaps(t *testing.T) {
 	}
 
 	q := tr.Quotes()[0]
-	if q.Trades24h != 2 || q.Buys24h != 1 || q.Sells24h != 1 || q.BuyVol24hADA != 1000 || q.SellVol24hADA != 500 {
-		t.Errorf("24h trades %d, buys %d, sells %d, buy vol %v, sell vol %v", q.Trades24h, q.Buys24h, q.Sells24h, q.BuyVol24hADA, q.SellVol24hADA)
+	if d := q.Periods[len(q.Periods)-1]; d.Key != "24h" || d.Buys != 1 || d.Sells != 1 || d.BuyADA != 1000 || d.SellADA != 500 {
+		t.Errorf("24h period %+v, want 1 buy of ₳1,000 and 1 sell of ₳500", d)
 	}
 	if q.Fingerprint != "asset108xu02ckwrfc8qs9d97mgyh4kn8gdu9w8f5sxk" || q.Description != "The snek token." || q.Website != "https://snek.com" ||
 		q.Created == nil || !q.Created.Equal(time.Unix(1682340000, 0)) {
@@ -128,23 +128,5 @@ func TestRankingAndIDs(t *testing.T) {
 	}
 	if got != "1:bbb 2:aaa-aaaaaa 3:ddd 4:eee " {
 		t.Errorf("ranking: %s", got)
-	}
-}
-
-// TestTradersCount checks that 24h traders counts each wallet once and skips
-// trades whose wallet is not known.
-func TestTradersCount(t *testing.T) {
-	f := &fake{t: t, tip: 14030000}
-	f.txs = []fakeTx{{hash: "s0", height: 14029000, time: testNow.Add(-time.Hour).Unix(), outs: []koios.TxOutput{swapOutput(t, "s0", "1000", "2000000000000", "750000000")}}}
-	tr := newTracker(t, f)
-	tr.refresh(context.Background())
-	tr.mu.Lock()
-	for i, w := range []string{"stake1a", "stake1b", "stake1a", ""} {
-		tr.states[0].trades = append(tr.states[0].trades, Trade{Time: testNow.Add(-time.Duration(i+1) * time.Minute), Side: "buy", AmountADA: 10, Wallet: w})
-	}
-	tr.states[0].trades = append([]Trade{{Time: testNow.Add(-25 * time.Hour), Side: "buy", Wallet: "stake1old"}}, tr.states[0].trades...)
-	tr.mu.Unlock()
-	if q := tr.Quotes()[0]; q.Traders24h != 2 {
-		t.Errorf("24h traders %d, want 2", q.Traders24h)
 	}
 }

@@ -49,7 +49,6 @@ Every function in the Vue website except the chart (see [CHART_FUNCTIONS.md](CHA
 | `formatTime` | Shows the clock time, e.g. 14:05:09. |
 | `formatAgo` | "just now", "12 min ago", "3 hours ago", "4 days ago" |
 | `formatCompact` | ₳3.71T, ₳3.35M, ₳309.9K, ₳812, like CoinGecko's stats column. |
-| `formatDateTime` | "Oct 5, 2026, 13:20:00 GMT+5:30" for chart tooltips. |
 | `formatAmount` | 76.72B, 21.0M, 940K: token amounts without the ₳ sign. |
 | `short` | Shortens a long id for the info box: the first 8 and last 6 characters. |
 | `host` | Shows only the website's name, e.g. https://www.snek.com/x → snek.com. |
@@ -60,7 +59,6 @@ Every function in the Vue website except the chart (see [CHART_FUNCTIONS.md](CHA
 | Function | What it does |
 |---|---|
 | (template) | Only "Loading", a big percentage and a bar, in the middle of the page; the list page hides its tabs and search meanwhile. The first load reads only the newest hour, so prices are live quickly. The rest of the 24 hours then loads under a plain "Loading 24 hours" bar above the token list. |
-| `count` | The number next to a step, e.g. "1,200 / 3,400". Steps not started yet, and the details step, show nothing. |
 
 ## `src/components/ActivityBox.vue`
 

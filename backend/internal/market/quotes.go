@@ -18,53 +18,28 @@ func (t *Tracker) Quotes() []Quote {
 	now := t.now()
 	cut := now.Add(-24 * time.Hour)
 	usdPerADA := t.usdPerADA()
-	week := t.rangeReady(RangeList[1])
 	var out []Quote
 	for _, s := range t.tracked() {
 		q := s.quote
 		q.PriceUSD = q.PriceADA * usdPerADA
 		q.Fingerprint, q.Created, q.Description, q.Website = s.info.Fingerprint, s.info.Created, s.info.Description, s.info.Website
-		traders := map[string]bool{}
-		for i := len(s.trades) - 1; i >= 0; i-- {
+		for i := len(s.trades) - 1; i >= 0 && !s.trades[i].Time.Before(cut); i-- { // the 24h volume by DEX and pair
 			tr := s.trades[i]
-			if tr.Time.Before(cut) {
-				break
-			}
-			if tr.Wallet != "" {
-				traders[tr.Wallet] = true
-			}
-			q.Trades24h++
 			if q.VolumeByDEX == nil {
 				q.VolumeByDEX, q.VolumeByPair = map[string]float64{}, map[string]float64{}
 			}
 			q.VolumeByDEX[cmp.Or(tr.DEX, "Minswap V2")] += tr.AmountADA
 			q.VolumeByPair[cmp.Or(tr.DEX, "Minswap V2")+" "+cmp.Or(tr.Via, "ADA")] += tr.AmountADA
-			if tr.Side == "buy" {
-				q.Buys24h++
-				q.BuyVol24hADA += tr.AmountADA
-			} else {
-				q.Sells24h++
-				q.SellVol24hADA += tr.AmountADA
-			}
 		}
 		if n := s.issued(); n != nil { // minus a protocol's reserve (reserves.go)
 			q.TotalSupply = scaled(n, q.Decimals)
 		}
-		q.Traders24h = len(traders)
-		q.PolicyState = s.mint.state(now)
-		q.Periods = periodsOf(s, now)
+		q.Periods = periodsOf(s, now) // 5m, 1h, 4h and 24h: change, volume, buys and sells
 		q.HasLogo = len(s.logo) > 0
 		q.TVLADA, q.TVLByDEX, q.TVLByPair, q.TVLChange24h = s.tvlNow(now, t.usdAt)
 		if len(s.points) > 0 {
-			q.Change1h = changePct(s.points, now.Add(-time.Hour).Unix())
-			q.Change24h = changePct(s.points, now.Add(-24*time.Hour).Unix())
-			q.Volume24hADA = volumeSince(s.points, now.Add(-24*time.Hour).Unix())
-			q.Sparkline = sparkline(s.points, now.Add(-24*time.Hour), now, time.Hour)
-			if week {
-				c := changePct(s.points, now.Add(-7*24*time.Hour).Unix())
-				q.Change7d = &c
-				q.Sparkline7d = sparkline(s.points, now.Add(-7*24*time.Hour), now, 2*time.Hour)
-			}
+			q.Change24h = changePct(s.points, cut.Unix())
+			q.Volume24hADA = volumeSince(s.points, cut.Unix())
 		}
 		out = append(out, q)
 	}
@@ -80,16 +55,6 @@ func (t *Tracker) Quotes() []Quote {
 	}
 	for i := range out {
 		out[i].Rank = i + 1
-	}
-	return out
-}
-
-// sparkline is the price at every step from start to end, for the list's small lines.
-func sparkline(points []Point, start, end time.Time, step time.Duration) []float64 {
-	spark := bucket(points, start, end, step)
-	out := make([]float64, len(spark))
-	for i, p := range spark {
-		out[i] = p.Price
 	}
 	return out
 }

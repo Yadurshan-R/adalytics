@@ -43,9 +43,6 @@ func TestLoadsHistoryThenFollowsSwaps(t *testing.T) {
 	if want := (2000000.0/744260765/before - 1) * 100; math.Abs(q.Change24h-want) > 1e-9 {
 		t.Errorf("24h change %v, want %v", q.Change24h, want)
 	}
-	if len(q.Sparkline) != 25 {
-		t.Errorf("sparkline has %d points, want 25 hourly points", len(q.Sparkline))
-	}
 
 	tr.refresh(ctx) // quiet minute: tip + utxo_info, and credential_txs for the SNEK/MIN pool (x1, crosspools.go)
 
@@ -59,8 +56,8 @@ func TestLoadsHistoryThenFollowsSwaps(t *testing.T) {
 	tr.refresh(ctx)
 
 	q = tr.Quotes()[0]
-	if q.PoolUTxO != "b1#0" {
-		t.Errorf("pool after swap = %s", q.PoolUTxO)
+	if ref := tr.states[0].poolRef; ref != "b1#0" {
+		t.Errorf("pool after swap = %s", ref)
 	}
 	if math.Abs(q.Volume24hADA-32481.133125) > 1e-6 {
 		t.Errorf("24h volume after swap %v", q.Volume24hADA)
@@ -83,20 +80,16 @@ func TestLoadsHistoryThenFollowsSwaps(t *testing.T) {
 		t.Errorf("logo not served: %q", logo)
 	}
 
-	if q.PolicyState != "locked" {
-		t.Errorf("policy %q, want locked", q.PolicyState)
-	}
-
 	if q.Rank != 1 || q.ID != "snek" {
 		t.Errorf("rank %d, id %q", q.Rank, q.ID)
 	}
 
 	// SNEK traded in the last hour, so no pool search (asset_utxos) is needed.
 	// The newest hour is read first (tx_info), the list opens after the token
-	// details (asset_info, script_info), then the rest of the 24 hours is read (tx_info).
+	// details (asset_info), then the rest of the 24 hours is read (tx_info).
 	// x1 is a SNEK/MIN pool, so every check also reads Minswap's transactions
 	// since the previous check (credential_txs): a swap there spends no ADA pool.
-	want := "/tip /credential_txs /tx_info /asset_info /script_info /tx_info /credential_utxos /tip /utxo_info /credential_txs /tip /utxo_info /credential_txs /tx_info"
+	want := "/tip /credential_txs /tx_info /asset_info /tx_info /credential_utxos /tip /utxo_info /credential_txs /tip /utxo_info /credential_txs /tx_info"
 	if got := strings.Join(f.calls, " "); got != want {
 		t.Errorf("requests:\n got  %s\n want %s", got, want)
 	}
@@ -124,11 +117,8 @@ func TestQuietTokenIsListed(t *testing.T) {
 	if want := 2000000.0 / 744260765; math.Abs(q.PriceADA-want) > 1e-12 {
 		t.Errorf("price %v, want %v", q.PriceADA, want)
 	}
-	if q.Change24h != 0 || q.Change1h != 0 || q.Volume24hADA != 0 || q.PoolUTxO != "old#0" {
-		t.Errorf("change %v/%v, volume %v, pool %s", q.Change1h, q.Change24h, q.Volume24hADA, q.PoolUTxO)
-	}
-	if len(q.Sparkline) != 25 || q.Sparkline[0] != q.PriceADA || q.Sparkline[24] != q.PriceADA {
-		t.Errorf("sparkline should be flat at the price: %v", q.Sparkline)
+	if ref := tr.states[0].poolRef; q.Change24h != 0 || q.Volume24hADA != 0 || ref != "old#0" {
+		t.Errorf("change %v, volume %v, pool %s", q.Change24h, q.Volume24hADA, ref)
 	}
 	_, _, points, _, _ := tr.Chart("snek", "24H", false)
 	if len(points) != 289 || points[0].Price != q.PriceADA {

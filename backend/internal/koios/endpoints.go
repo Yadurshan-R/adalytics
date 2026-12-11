@@ -132,15 +132,6 @@ func (c *Client) AssetInfos(ctx context.Context, assets []Asset) ([]AssetInfo, e
 	return out, err
 }
 
-// ScriptInfos reads the scripts with the given hashes (up to 25 per call).
-// Hashes Koios does not know are left out of the answer.
-func (c *Client) ScriptInfos(ctx context.Context, hashes []string) ([]ScriptInfo, error) {
-	body := map[string]any{"_script_hashes": hashes}
-	var out []ScriptInfo
-	err := c.do(ctx, c.http, http.MethodPost, "/script_info?select=script_hash,type,value", body, &out)
-	return out, err
-}
-
 // TxContracts returns only the scripts each transaction ran, with their
 // redeemers (plutus_contracts): a separate request from TxInfo, used only for
 // the few transactions that need it, because scripts make a reply much larger.

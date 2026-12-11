@@ -25,7 +25,6 @@ type tokenState struct {
 	supply     *big.Int        // total supply in the smallest unit, from asset_info
 	reserved   *big.Int        // part of supply in its protocol's reserve, not given out (reserves.go)
 	logo       []byte          // PNG from the token registry
-	mint       *mintPolicy     // the minting policy from script_info; nil until read
 	info       Quote           // fingerprint, created, description and website from asset_info
 	infoDone   bool            // asset_info answered for this token (details.go)
 	quote      Quote
@@ -40,8 +39,6 @@ type poolState struct {
 	fills   []fill      // each wallet's part of the swap; nil if it could not be split
 	cfills  []crossFill // the same for a Minswap pool of two tokens (crossfills.go)
 	offers  []*big.Int  // what a batch's orders offered of asset A and B (orderbatches.go)
-	skipped float64     // ADA of swaps in a batch that also changed the liquidity, not counted (skipped.go)
-	zapped  float64     // ADA swapped inside its deposits or withdrawals, not counted (skipped.go)
 	current bool        // found as the pool is now (asset_utxos, credential_utxos), not read from its transaction
 }
 

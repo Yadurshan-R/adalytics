@@ -77,14 +77,6 @@ export function formatCompact(v) {
   return '₳' + Math.round(v).toLocaleString('en-US')
 }
 
-// "Oct 5, 2026, 13:20:00 GMT+5:30" for chart tooltips.
-export function formatDateTime(unixSeconds) {
-  return new Date(unixSeconds * 1000).toLocaleString('en-US', {
-    month: 'short', day: 'numeric', year: 'numeric',
-    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZoneName: 'shortOffset',
-  })
-}
-
 // 76.72B, 21.0M, 940K: token amounts without the ₳ sign.
 export function formatAmount(v) {
   if (v == null || !isFinite(v)) return '—'

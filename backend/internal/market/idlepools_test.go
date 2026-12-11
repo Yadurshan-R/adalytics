@@ -118,3 +118,21 @@ func TestListingWithoutPaymentCred(t *testing.T) {
 		t.Error("the Danogo pool was dropped when payment_cred was empty")
 	}
 }
+
+// TestIdleMinswapTokenPool: listing Minswap V2's script adds a token/token
+// pool (SNEK/MIN) as Minswap V2's own, keyed by its LP name like pools.go,
+// and skips its ADA pools, which reserves.go reads.
+func TestIdleMinswapTokenPool(t *testing.T) {
+	tokPool := otherOutput(t, "tok").UTxO(koios.Tx{BlockHeight: 7})
+	adaPool := poolOutput(t, "ada", "1000000").UTxO(koios.Tx{BlockHeight: 7})
+	tr := newTracker(t, &fake{t: t, idle: []koios.UTxO{tokPool, adaPool}})
+	tr.readIdlePools(context.Background())
+	p, _ := minswap.Parse(tokPool)
+	if cp := tr.cross[p.LPAsset.AssetName]; cp == nil || cp.dex != "" || len(cp.history) != 1 {
+		t.Fatalf("SNEK/MIN pool not added as Minswap V2's: %+v", tr.cross)
+	}
+	a, _ := minswap.Parse(adaPool)
+	if tr.cross[a.LPAsset.AssetName] != nil || len(tr.cross) != 1 {
+		t.Errorf("the ADA pool was listed too: %d pools", len(tr.cross))
+	}
+}

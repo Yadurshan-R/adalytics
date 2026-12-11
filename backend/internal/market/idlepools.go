@@ -2,15 +2,18 @@ package market
 
 import (
 	"context"
+	"errors"
 	"sort"
 	"time"
 
 	"cardano-analytics/internal/koios"
+	"cardano-analytics/internal/minswap"
 )
 
 // idleScripts are the pool scripts whose pools are also listed as they are
-// now, not only found through their transactions: every DEX read besides
-// Minswap V2 (whose ADA pools are read as they are now already, reserves.go).
+// now, not only found through their transactions: every DEX read, and Minswap
+// V2 for its token/token pools (its ADA pools are read as they are now
+// already, reserves.go).
 // A pool that has not traded since the history read began never shows in
 // it, yet its funds are locked and Minswap's TVL counts them: a Danogo
 // position whose price band is away from the market, a quiet stable pool
@@ -22,7 +25,7 @@ var idleScripts = func() []string {
 		list = append(list, cred)
 	}
 	sort.Strings(list)
-	return list
+	return append(list, minswap.PoolCredential)
 }()
 
 // idleEvery is how often the idle pools are listed again (new positions);
@@ -50,11 +53,15 @@ func (t *Tracker) readIdlePools(ctx context.Context) {
 		utxos, err := t.client.CredentialUTxOs(ctx, []string{cred})
 		if err != nil {
 			failed++
-			t.log.Printf("Idle pools of %s: %v (trying again in %s)", otherScripts[cred].dex, err, idleRetry)
+			t.log.Printf("Idle pools at script %s: %v (trying again in %s)", cred, err, idleRetry)
 			continue
 		}
 		listed += len(utxos)
-		for key, sts := range idleStates(utxos, otherScripts[cred], tracked) {
+		d, ok := otherScripts[cred]
+		if !ok {
+			d = minswapV2TokenPools
+		}
+		for key, sts := range idleStates(utxos, d, tracked) {
 			states[key] = append(states[key], sts...)
 		}
 	}
@@ -85,10 +92,26 @@ func idleStates(utxos []koios.UTxO, d dexScript, tracked map[koios.Asset]bool) m
 			continue
 		}
 		key := d.dex + ":" + p.LPAsset.PolicyID + p.LPAsset.AssetName
+		if d.dex == "" {
+			key = p.LPAsset.AssetName // a Minswap V2 pool, keyed as pools.go keys it
+		}
 		out[key] = append(out[key], poolState{pool: p, height: u.BlockHeight, order: chainOrder(u.BlockHeight, 0), current: true})
 	}
 	return out
 }
+
+// minswapV2TokenPools reads Minswap V2's listed pools: only those of two
+// tokens, keyed without a DEX name as Minswap V2's own (dexOf).
+var minswapV2TokenPools = dexScript{parse: func(u koios.UTxO) (minswap.Pool, error) {
+	p, err := minswap.Parse(u)
+	if err == nil && p.AssetA.IsADA() {
+		return p, errADAPool
+	}
+	return p, err
+}}
+
+// errADAPool skips a Minswap V2 ADA pool in the listing: reserves.go has it.
+var errADAPool = errors.New("an ADA pool, read by reserves.go")
 
 // replaceIdle swaps a pool state listed as the pool is now (current) for the
 // same output read from its transaction. It reports whether one was replaced.

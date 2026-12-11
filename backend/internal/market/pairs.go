@@ -13,22 +13,28 @@ import (
 // other output a payout. Orders come sorted by UTxO (tx hash, then index), the
 // order the ledger keeps inputs in; payouts by their place in the transaction.
 func ordersAndPayouts(tx koios.Tx) (orders, payouts []koios.TxOutput, pools int) {
-	inAddr, outAddr := map[string]bool{}, map[string]bool{}
+	inAddr, outAddr := map[string]int{}, map[string]int{}
 	for _, o := range tx.Inputs {
-		inAddr[o.PaymentAddr.Bech32] = true
+		inAddr[o.PaymentAddr.Bech32]++
 	}
 	for _, o := range tx.Outputs {
-		outAddr[o.PaymentAddr.Bech32] = true
+		outAddr[o.PaymentAddr.Bech32]++
+	}
+	// A limit order filled in part goes back to its own address with what is
+	// left (Minswap V2 PartialSwap): one order in, one out at that address.
+	carried := func(o koios.TxOutput) bool {
+		a := o.PaymentAddr.Bech32
+		return o.PaymentAddr.Cred == minswap.OrderCredential && inAddr[a] == 1 && outAddr[a] == 1
 	}
 	for _, o := range tx.Inputs {
 		if isPool(o) {
 			pools++
-		} else if !outAddr[o.PaymentAddr.Bech32] {
+		} else if outAddr[o.PaymentAddr.Bech32] == 0 || carried(o) {
 			orders = append(orders, o)
 		}
 	}
 	for _, o := range tx.Outputs {
-		if !isPool(o) && !inAddr[o.PaymentAddr.Bech32] {
+		if !isPool(o) && (inAddr[o.PaymentAddr.Bech32] == 0 || carried(o)) {
 			payouts = append(payouts, o)
 		}
 	}
@@ -81,7 +87,8 @@ func pairOrders(tx koios.Tx, orders, payouts []koios.TxOutput, lp koios.Asset) (
 	// its refund wallet).
 	paidTo := func(i int, out koios.TxOutput, refund bool) bool {
 		c := out.PaymentAddr.Cred
-		return c == read[i].Receiver || (refund && c == read[i].Refund)
+		carried := out.PaymentAddr.Bech32 == orders[i].PaymentAddr.Bech32 // a limit order going on with what is left
+		return c == read[i].Receiver || (refund && c == read[i].Refund) || carried
 	}
 
 	o, p = make([]koios.TxOutput, 0, len(orders)), make([]koios.TxOutput, 0, len(orders))

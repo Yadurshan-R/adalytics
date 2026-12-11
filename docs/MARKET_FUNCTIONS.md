@@ -155,7 +155,7 @@ Minswap does not swap each order on its own: a batcher swaps several people's or
 
 | Function | What it does |
 |---|---|
-| `ordersAndPayouts` | Sorts a transaction's inputs and outputs like Minswap's pool validator: the batcher's coins (in and out at the same address), the pools, the orders (sorted by UTxO, the ledger's order) and one payout per order (by place in the transaction). |
+| `ordersAndPayouts` | Sorts a transaction's inputs and outputs like Minswap's pool validator: the batcher's coins (in and out at the same address), the pools, the orders (sorted by UTxO, the ledger's order) and one payout per order (by place in the transaction). A limit order filled in part (PartialSwap) goes back to its own address with what is left: one input and one output at an order-script address count as that order and its payout. |
 | `pairOrders` | Puts each order next to its own payout. When every order names a different wallet in its datum, that pairs them (its own wallet first, then its refund wallet for an order the batcher killed). When one wallet placed several orders, the batcher's own list (minswap.BatchOrder) says which output pays which order, and each payout must still go to its order's wallet. Koios lists outputs in no fixed order, so positions alone cannot pair them. Returns nil, so the swap is not split, when the pairing is not certain. |
 | `sortPairs` | Orders the pairs by the payout's place in the transaction: the order the batcher swapped them in. |
 | `needsBatchOrder` | Reports whether a transaction needs the batcher's list: one wallet placed several orders in it. |
@@ -164,4 +164,5 @@ Minswap does not swap each order on its own: a batcher swaps several people's or
 
 | Function | What it does |
 |---|---|
-| `addBatchOrders` | Fetches the batcher's list (TxContracts) only for the transactions that need it, 50 per request: a few in each batch of 50, so one small extra request now and then instead of downloading every transaction's scripts. If it fails, those batches show as one trade without a wallet. |
+| `addBatchOrders` | Fetches the batcher's list (TxContracts) only for the transactions that need it, 50 per request: a few in each batch of 50, so one small extra request now and then instead of downloading every transaction's scripts. If it fails, those batches show as one trade without a wallet. Also fetched for batches with an order whose datum is attached by hash (`hashed.go`): the contracts carry each spent input's datum. |
+| `hasHashedOrder`, `fillHashedDatums` (`hashed.go`) | Whether a batch spends a Minswap order carrying its datum by hash (CIP-32 made inline datums possible, not required), and filling that order's datum from the contract that spends it (`spends_input`, `input.datum`), so it reads like an inline one. |

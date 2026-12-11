@@ -18,7 +18,7 @@ func (t *Tracker) addBatchOrders(ctx context.Context, txs []koios.Tx) {
 	at := map[string]int{}
 	var need []string
 	for i, tx := range txs {
-		if needsBatchOrder(tx) {
+		if needsBatchOrder(tx) || hasHashedOrder(tx) { // hashed.go
 			at[tx.TxHash] = i
 			need = append(need, tx.TxHash)
 		}
@@ -34,6 +34,7 @@ func (t *Tracker) addBatchOrders(ctx context.Context, txs []koios.Tx) {
 		for _, g := range got {
 			if i, ok := at[g.TxHash]; ok {
 				txs[i].Contracts = g.Contracts
+				fillHashedDatums(&txs[i])
 			}
 		}
 	}

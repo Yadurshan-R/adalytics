@@ -81,14 +81,21 @@ type Tx struct {
 // Contract is one script a transaction ran, from tx_info's plutus_contracts.
 // Only the redeemer is used: the instructions the script was run with.
 type Contract struct {
-	ScriptHash string `json:"script_hash"`
-	Input      struct {
+	ScriptHash  string `json:"script_hash"`
+	SpendsInput *struct {
+		TxHash  string `json:"tx_hash"`
+		TxIndex int    `json:"tx_index"`
+	} `json:"spends_input"` // the input a spending script checks
+	Input struct {
 		Redeemer struct {
 			Purpose string `json:"purpose"` // spend, mint, reward (a withdrawal), ...
 			Datum   struct {
 				Value PlutusData `json:"value"`
 			} `json:"datum"`
 		} `json:"redeemer"`
+		Datum struct {
+			Value PlutusData `json:"value"`
+		} `json:"datum"` // the spent input's datum, also when it was attached by hash
 	} `json:"input"`
 }
 

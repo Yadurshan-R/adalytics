@@ -27,3 +27,19 @@ func TestMarginalPrice(t *testing.T) {
 		t.Error("an empty side should have no price")
 	}
 }
+
+// TestAtBandEdge: the band from price 1 to 4 at price 2.25 is inside; with
+// only 1 unit of x left it has run to price 4, its edge. A pool without a
+// band has no edge.
+func TestAtBandEdge(t *testing.T) {
+	one, two := big.NewInt(1), big.NewInt(2)
+	band := &Band{LowerNum: one, LowerDen: one, UpperNum: two, UpperDen: one}
+	in := Pool{ReserveA: big.NewInt(166_666_667), ReserveB: big.NewInt(500_000_000), Band: band}
+	edge := Pool{ReserveA: big.NewInt(1), ReserveB: big.NewInt(1_000_000_000), Band: band}
+	if in.AtBandEdge() || !edge.AtBandEdge() {
+		t.Errorf("inside %v (want false), at the edge %v (want true)", in.AtBandEdge(), edge.AtBandEdge())
+	}
+	if (Pool{ReserveA: big.NewInt(3), ReserveB: big.NewInt(1)}).AtBandEdge() {
+		t.Error("a pool without a band has no edge")
+	}
+}

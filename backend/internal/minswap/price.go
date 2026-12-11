@@ -61,3 +61,23 @@ func virtualReserves(a, b *big.Int, band Band) (*big.Int, *big.Int) {
 	bv := new(big.Int).Add(ceilDiv(mul(liqNum, pan), mul(liqDen, pad)), b)
 	return av, bv
 }
+
+// AtBandEdge reports whether a concentrated-liquidity pool's price has run
+// to the edge of its band (within 0.5% of its lowest or highest price): it
+// then holds almost only one asset and its price is the band's limit, not
+// the market's. Always false for a pool without a band.
+func (p Pool) AtBandEdge() bool {
+	if p.Band == nil {
+		return false
+	}
+	m, ok := p.MarginalPrice() // B in A: 1/P, with P the band's y per x
+	if !ok {
+		return true
+	}
+	square := func(n, d *big.Int) float64 {
+		r, _ := new(big.Rat).SetFrac(n, d).Float64()
+		return r * r
+	}
+	price, lo, hi := 1/m, square(p.Band.LowerNum, p.Band.LowerDen), square(p.Band.UpperNum, p.Band.UpperDen)
+	return price <= lo*1.005 || price >= hi*0.995
+}

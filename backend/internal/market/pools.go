@@ -168,6 +168,10 @@ func (t *Tracker) rebuild(s *tokenState) {
 		s.points = append(s.points, pointOf(p, trades, len(s.history[i].fills) > 0)) // volume of every order, wicks (points.go)
 		prev = p
 	}
+	pp := s.pricePool() // a deeper pool the price follows, if any (poolprices.go)
+	if pp != nil {
+		s.repricePoints(pp)
+	}
 	s.addCross(cut) // swaps in token/token pools, valued at the prices above (crosspools.go)
 
 	last := s.history[len(s.history)-1]
@@ -177,6 +181,11 @@ func (t *Tracker) rebuild(s *tokenState) {
 	s.poolRef = p.UTxO
 	s.quote.Status, s.quote.Error = "live", ""
 	s.quote.PriceADA = p.PriceADA()
+	if pp != nil {
+		if _, price, ok := s.adaPrice(pp.history[len(pp.history)-1].pool); ok {
+			s.quote.PriceADA = price
+		}
+	}
 	s.quote.ReserveADA = p.ReserveADA()
 	s.quote.ReserveToken = p.ReserveToken()
 	s.quote.Decimals = p.DecimalsB

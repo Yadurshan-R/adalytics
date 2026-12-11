@@ -167,7 +167,7 @@ Two small tools in `backend/tools`, run from `backend/` while the backend is run
 
 ## Current limits
 
-* Prices come from each token's Minswap V2 ADA pool. Volume and trades also count the token's Minswap V2 pools with other tokens (NIGHT/USDCx, SNEK/NIGHT…) and its pools on Minswap V1 and Stable, Danogo, SundaeSwap (V3, Stable and two-asset V4 pools), WingRiders V2 and VyFinance (whose pools are listed by VyFinance's own API, read every hour). Not read yet: CSWAP, WingRiders V1, Splash and SundaeSwap V4 pools of more than two assets. Tokens that also trade there show a little less volume than Minswap's own market page, which adds up every DEX.
+* Prices come from each token's deepest ADA pool, as Minswap's do: its Minswap V2 pool for most tokens, its SundaeSwap V3 pool for USDCx. Volume and trades also count the token's Minswap V2 pools with other tokens (NIGHT/USDCx, SNEK/NIGHT…) and its pools on Minswap V1 and Stable, Danogo, SundaeSwap (V3, Stable and two-asset V4 pools), WingRiders V2 and VyFinance (whose pools are listed by VyFinance's own API, read every hour). Not read yet: CSWAP, WingRiders V1, Splash and SundaeSwap V4 pools of more than two assets. Tokens that also trade there show a little less volume than Minswap's own market page, which adds up every DEX.
 * History is kept in memory, so after every restart it is loaded again from Koios.
 * Tokens are ranked by 24 hour volume, because the circulating supply (needed for market cap) is not known for every token.
 * When the amounts in a batch of Minswap orders do not add up for certain, the swap is shown as one trade without a wallet, never with a wrong one.

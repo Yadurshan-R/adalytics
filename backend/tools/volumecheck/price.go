@@ -26,9 +26,10 @@ func printPrice(t token) {
 	}
 	var a struct {
 		Pools []struct {
-			DEX   string  `json:"dex"`
-			ADA   float64 `json:"ada"`
-			Price float64 `json:"price"`
+			DEX    string  `json:"dex"`
+			ADA    float64 `json:"ada"`
+			Price  float64 `json:"price"`
+			AtEdge bool    `json:"at_edge"`
 		} `json:"pools"`
 	}
 	if err := call("GET", appURL+"/api/tokens/"+t.ID+"/audit", nil, &a); err != nil {
@@ -36,6 +37,10 @@ func printPrice(t token) {
 		return
 	}
 	for _, p := range a.Pools[:min(len(a.Pools), 8)] {
-		fmt.Printf("      %-22s ADA side ₳%-9s price ₳%-9.5g %s of Minswap's\n", p.DEX, short(p.ADA), p.Price, pct(p.Price, m.Price))
+		edge := ""
+		if p.AtEdge {
+			edge = "  (band at its edge: not the market price)"
+		}
+		fmt.Printf("      %-22s ADA side ₳%-9s price ₳%-9.5g %s of Minswap's%s\n", p.DEX, short(p.ADA), p.Price, pct(p.Price, m.Price), edge)
 	}
 }

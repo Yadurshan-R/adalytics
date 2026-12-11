@@ -45,7 +45,7 @@ func (t *Tracker) readIdlePools(ctx context.Context) {
 	// sort thousands of outputs for each page and can pass its time limit,
 	// losing every DEX's listing at once. A script that fails waits for the
 	// next try without holding up the others.
-	tracked, states, failed := t.trackedAssets(), map[string][]poolState{}, 0
+	tracked, states, failed, listed := t.trackedAssets(), map[string][]poolState{}, 0, 0
 	for _, cred := range idleScripts {
 		utxos, err := t.client.CredentialUTxOs(ctx, []string{cred})
 		if err != nil {
@@ -53,10 +53,12 @@ func (t *Tracker) readIdlePools(ctx context.Context) {
 			t.log.Printf("Idle pools of %s: %v (trying again in %s)", otherScripts[cred].dex, err, idleRetry)
 			continue
 		}
-		for key, sts := range idleStates(utxos, tracked) {
+		listed += len(utxos)
+		for key, sts := range idleStates(utxos, otherScripts[cred], tracked) {
 			states[key] = append(states[key], sts...)
 		}
 	}
+	t.log.Printf("Listed %d pool outputs at %d DEX scripts as they are now: %d pools hold a followed token", listed, len(idleScripts)-failed, len(states))
 	t.mu.Lock()
 	t.mergeCross(states)
 	t.mu.Unlock()
@@ -66,18 +68,18 @@ func (t *Tracker) readIdlePools(ctx context.Context) {
 	}
 }
 
-// idleStates reads each UTxO as a pool of the DEX its script belongs to
-// (payment_cred) and keeps those holding a tracked token, keyed as otherPool
-// keys them ("DEX:pool ID"). Each is a state with no input to compare with,
-// so it is never taken for a swap; marked current, so the same output read
-// later from its transaction takes its place (mergeCross).
-func idleStates(utxos []koios.UTxO, tracked map[koios.Asset]bool) map[string][]poolState {
+// idleStates reads each UTxO, listed at one of DEX d's scripts, as a pool of
+// d and keeps those holding a tracked token, keyed as otherPool keys them
+// ("DEX:pool ID"). The DEX comes from the script asked for, not from the
+// reply (Koios may leave payment_cred empty). Each is a state with no input
+// to compare with, so it is never taken for a swap; marked current, so the
+// same output read later from its transaction takes its place (mergeCross).
+func idleStates(utxos []koios.UTxO, d dexScript, tracked map[koios.Asset]bool) map[string][]poolState {
 	out := map[string][]poolState{}
+	if d.parse == nil {
+		return out
+	}
 	for _, u := range utxos {
-		d, ok := otherScripts[u.PaymentCred]
-		if !ok || d.parse == nil {
-			continue
-		}
 		p, err := d.parse(u)
 		if err != nil || !(tracked[p.AssetA] || tracked[p.AssetB]) {
 			continue

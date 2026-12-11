@@ -104,3 +104,17 @@ func TestOneFailingListingKeepsTheOthers(t *testing.T) {
 		t.Errorf("next listing at %v, want %v (the retry)", tr.idleNext, want)
 	}
 }
+
+// TestListingWithoutPaymentCred: Koios answers the Danogo listing with
+// payment_cred empty; the pool is still read as Danogo's, because the DEX
+// comes from the script asked for.
+func TestListingWithoutPaymentCred(t *testing.T) {
+	out := danogoOutput(t, "idle", "1000", "506000000", "1000")
+	u := out.UTxO(koios.Tx{BlockHeight: 7, TxTimestamp: testNow.Add(-48 * time.Hour).Unix()})
+	u.PaymentCred = danogo.PoolCredential // where the fake keeps it; its answer leaves it out
+	tr := newTracker(t, &fake{t: t, idle: []koios.UTxO{u}, noCred: true})
+	tr.readIdlePools(context.Background())
+	if tr.cross["Danogo:"+danogo.PoolCredential+"5e5e"] == nil {
+		t.Error("the Danogo pool was dropped when payment_cred was empty")
+	}
+}

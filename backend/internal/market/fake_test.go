@@ -37,6 +37,7 @@ type fake struct {
 	pools   []koios.UTxO // what asset_utxos answers: the pools as they are now
 	idle    []koios.UTxO // what credential_utxos answers: every pool at a script now
 	badCred string       // a script whose credential_utxos listing Koios refuses
+	noCred  bool         // credential_utxos answers with payment_cred empty, as Koios may
 	bodies  []int        // size of each asset_utxos request body
 }
 
@@ -127,6 +128,9 @@ func (f *fake) serve(w http.ResponseWriter, r *http.Request) {
 		idle := []koios.UTxO{}
 		for _, u := range f.idle {
 			if slices.Contains(req.Scripts, u.PaymentCred) {
+				if f.noCred {
+					u.PaymentCred = ""
+				}
 				idle = append(idle, u)
 			}
 		}

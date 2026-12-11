@@ -84,6 +84,8 @@ Every test in `internal/market`, file by file. Run them with `go test ./internal
 | `TestAudit` (`audit_test.go`) | An ADA pool buy and both sides of a batch split by offers are audited (₳100 by wallet, ₳300 by offers in one batch); a trade in another pool or older than 24 hours is not; a pool transaction that made no trade is listed as untraded. |
 | `TestHashedDatumIsFilled` (`hashed_test.go`) | An order with its datum by hash is noticed, and its datum comes from the contract that spends it. |
 | `TestCarriedLimitOrder` (`hashed_test.go`) | A limit order going back to its own address counts as an order with that output as its payout; the batcher's coins do not. |
+| `TestMinswapV1Order` (`v1orders_test.go`) | V1 orders: wanting the token offers ADA less fee and deposit, wanting ADA offers the token held; a deposit is not a swap; another token's order is not for the pool. |
+| `TestMinswapStableOrder` (`v1orders_test.go`) | A stable order offers the asset its input index names; another stable pool's order does not count. |
 | `snekAt` / `swapAt` / `mustPool` | Helpers: the SNEK/ADA pool after a real swap, where both reserves move (ADA in, SNEK out, or the other way). A fake change of the ADA side alone is not a trade. |
 
 ## `internal/market/tracker_test.go`

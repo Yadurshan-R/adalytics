@@ -151,6 +151,13 @@ Minswap does not swap each order on its own: a batcher swaps several people's or
 |---|---|
 | `update` | Checks the chain tip and, with utxo_info (50 pools per request), which pools were spent (a swap happened) since the previous check. Only then it lists the pools' transactions since that check (one credential_txs request for every pool script) and takes the new pool states. Once pools of two tokens or other DEXes are followed it lists them every check, because a swap there spends none of the Minswap ADA pools. |
 
+## `internal/market/v1orders.go`
+
+| Function | What it does |
+|---|---|
+| `minswapV1Order` | A Minswap V1 order is for a pool when it wants one of the pool's assets and holds the other; it offers all it holds of that asset, less, for ADA, the batcher fee and deposit. Other steps keep the batch counted from the pool's change. |
+| `minswapStableOrder` | The reader for one stable pool: only orders at that pool's own order script, offering the asset its step's input index names. |
+
 ## `internal/market/pairs.go`
 
 | Function | What it does |

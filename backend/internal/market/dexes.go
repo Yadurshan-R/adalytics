@@ -33,7 +33,7 @@ type dexScript struct {
 var otherScripts = func() map[string]dexScript {
 	m := map[string]dexScript{
 		danogo.PoolCredential:       {dex: "Danogo", parse: danogo.Parse},
-		minswap.V1Credential:        {dex: "Minswap V1", parse: minswap.ParseV1},
+		minswap.V1Credential:        {dex: "Minswap V1", parse: minswap.ParseV1, orders: minswapV1Order},
 		wingriders.PoolCredential:   {dex: "WingRiders V2", parse: wingriders.Parse, orders: wingridersOrder},
 		wingriders.StableCredential: {dex: "WingRiders Stable V2", parse: wingriders.Parse, orders: wingridersOrder},
 		sundae.V4Credential:         {dex: "SundaeSwap V4", parse: sundae.ParseV4},
@@ -43,7 +43,7 @@ var otherScripts = func() map[string]dexScript {
 			parse: func(u koios.UTxO) (minswap.Pool, error) { return sundae.Parse(u, sundae.StableCredential) }},
 	}
 	for _, sp := range minswap.StablePools {
-		m[sp.Credential] = dexScript{dex: "Minswap Stable",
+		m[sp.Credential] = dexScript{dex: "Minswap Stable", orders: minswapStableOrder(sp),
 			parse: func(u koios.UTxO) (minswap.Pool, error) { return minswap.ParseStable(u, sp) }}
 	}
 	return m

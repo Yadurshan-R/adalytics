@@ -13,11 +13,11 @@ import (
 // the transaction's script data (plutus_contracts: each spending script's
 // input and its datum), which addBatchOrders reads for these batches too.
 
-// hasHashedOrder reports whether a transaction spends an order at Minswap
-// V2's order script whose datum is attached by hash.
+// hasHashedOrder reports whether a transaction spends an order at one of
+// Minswap's order scripts (V2, V1, stable) whose datum is attached by hash.
 func hasHashedOrder(tx koios.Tx) bool {
 	for _, in := range tx.Inputs {
-		if in.PaymentAddr.Cred == minswap.OrderCredential && in.InlineDatum == nil && in.DatumHash != "" {
+		if minswap.IsOrderScript(in.PaymentAddr.Cred) && in.InlineDatum == nil && in.DatumHash != "" {
 			return true
 		}
 	}

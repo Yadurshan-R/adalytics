@@ -98,13 +98,13 @@ No file is longer than 300 lines. Each one has one job.
 | `internal/sundae/pool.go` | Reads a SundaeSwap V3 or stable pool UTxO the same way |
 | `internal/sundae/order.go` | Reads what a SundaeSwap order offers, from its datum |
 | `internal/sundae/v4.go` | Reads a SundaeSwap V4 pool of two assets |
-| `internal/minswap/v1.go`, `internal/minswap/stable.go` | Read Minswap V1 and Minswap stable pools |
+| `internal/minswap/v1.go`, `stable.go`, `v1order.go` | Read Minswap V1 and Minswap stable pools and their orders |
 | `internal/wingriders/pool.go`, `internal/wingriders/order.go` | Read a WingRiders V2 pool and what an order offers |
 | `internal/vyfi/*.go`, `internal/market/vyfi.go`, `internal/market/idlepools.go` | VyFinance's pool list from its API, and its pools; every DEX's pools as they are now, for the TVL |
 | `internal/market/tvl.go` | Each token's TVL across every DEX, now and 24 hours ago |
 | `internal/market/poolvalue.go` | What each side of a pool is worth in ADA, for the TVL |
 | `internal/market/quote.go` | The Quote type: what the API returns for one token |
-| `internal/market/orderbatches.go` | Splits a SundaeSwap or WingRiders batch into its buy and sell sides |
+| `internal/market/orderbatches.go`, `v1orders.go` | Splits a SundaeSwap, WingRiders or Minswap (V2, V1, stable) batch into its buy and sell sides |
 | `internal/pooldatum/pooldatum.go` | Small readers the DEX packages share: a token in a datum, an integer, a pool's holdings |
 | `internal/market/fills.go` | Splits a batch of orders into one trade per wallet |
 | `internal/market/pairs.go` | Pairs each order with its own payout, by its wallet or the batcher's list |

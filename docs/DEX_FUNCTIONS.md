@@ -60,6 +60,7 @@ Minswap V1 pools sit at the script `e1317b15…`, each holding the factory token
 |---|---|
 | `ParseV1` | A Minswap V1 pool from its holdings: one token besides the factory token and the NFT is a pool with ADA, two tokens a pool of two tokens (sorted, as Minswap orders them). The LP supply is not known without the datum; adding or removing liquidity moves both reserves the same way, so it is still never taken for a swap. |
 | `SwapExactIn` | Reads a Minswap V2 order's swap-exact-in step (Dendrite's `SwapExactInV2`): the direction and either a specific amount, or all the order holds minus a deducted part. Other steps (exact out, routed swaps…) are not read. |
+| `ReadV1Order` (`v1order.go`) | A Minswap V1 or stable order's datum (Dendrite's `MinswapOrderDatum`: sender, receiver, receiver datum, step, batcher fee, deposit): `Desired` is the asset a V1 swap exact in wants, `InputIndex` which stable asset a stable swap offers, `Reserved` the lovelace held for the fee and deposit. `IsOrderScript` knows every Minswap order script (V2, V1 `a65ca58a…`, each stable pool's `Order`). |
 | `ParseStable` | A Minswap stable pool: the listed assets with the datum's balances (matched to the assets by what the UTxO holds), Liquidity the total LP supply. |
 
 ## `internal/wingriders/pool.go`

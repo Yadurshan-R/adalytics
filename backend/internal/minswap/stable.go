@@ -19,10 +19,11 @@ import (
 //
 // The balances are the reserves; the UTxO also holds fees not yet taken out.
 
-// StablePool is one Minswap stable pool: its script, its NFT (the pool's ID)
-// and its two assets in the order of the datum's balances.
+// StablePool is one Minswap stable pool: its script, its order script, its
+// NFT (the pool's ID) and its two assets in the order of the datum's balances.
 type StablePool struct {
 	Credential string
+	Order      string
 	NFT        koios.Asset
 	Assets     [2]koios.Asset
 }
@@ -37,12 +38,12 @@ var (
 
 // StablePools are Minswap's stable pools.
 var StablePools = []StablePool{
-	{"3d6b603c4c4abe4273223b45a858e7f546b8c520048f43218e250c66", nft("5d4b6afd3344adcf37ccef5558bb87f522874578c32f17160512e398", "444a45442d695553442d534c50"), [2]koios.Asset{djed, iusd}},
-	{"8edad0df48fe66f9785b327321abb50b23d4b37bc4250504632be59e", nft("d97fa91daaf63559a253970365fb219dc4364c028e5fe0606cdbfff9", "555344432d444a45442d534c50"), [2]koios.Asset{djed, usdc}},
-	{"8cd62e5a2553c5d57be78ba0058451b925b4f1d111a2f6fd5c73a94b", nft("07b0869ed7488657e24ac9b27b3f0fb4f76757f444197b2a38a15c3c", "444a45442d5553444d2d534c50"), [2]koios.Asset{djed, usdm}},
-	{"68a7a481d2221939af26d24ab146b7695cdb5cfb2b73b319a5449227", nft("96402c6f5e7a04f16b4d6f500ab039ff5eac5d0226d4f88bf5523ce8", "5553444d2d695553442d534c50"), [2]koios.Asset{usdm, iusd}},
-	{"1cd639e0731532fb27252504801100c9cd0f31419c0c63c914301771", nft("a0d806e67be578911ca39260cff5eaa6eb06f9f4165ccd570282f505", "5553444d2d555344412d534c50"), [2]koios.Asset{usdm, usda}},
-	{"aae7c6c0a2d37ef5aa4ed1fca519949fd9f6588318839dc5d7c7b27f", nft("739150a2612da82e16adc2a3a1f88b256202d8415df0c5b7a2ff93fb", "555344432d695553442d302e312d534c50"), [2]koios.Asset{usdc, iusd}},
+	{"3d6b603c4c4abe4273223b45a858e7f546b8c520048f43218e250c66", "4c4d65a0616f60adc2cba70f533705233b1d7e8cb3e9868cdca39d86", nft("5d4b6afd3344adcf37ccef5558bb87f522874578c32f17160512e398", "444a45442d695553442d534c50"), [2]koios.Asset{djed, iusd}},
+	{"8edad0df48fe66f9785b327321abb50b23d4b37bc4250504632be59e", "62d3e3975c6ec02d4002640413368a2d46ea10548b1cd217a3e9b7cd", nft("d97fa91daaf63559a253970365fb219dc4364c028e5fe0606cdbfff9", "555344432d444a45442d534c50"), [2]koios.Asset{djed, usdc}},
+	{"8cd62e5a2553c5d57be78ba0058451b925b4f1d111a2f6fd5c73a94b", "865085a4d810ed21f7677bdf3b1a93e1b75fd17f246d7f0243493cde", nft("07b0869ed7488657e24ac9b27b3f0fb4f76757f444197b2a38a15c3c", "444a45442d5553444d2d534c50"), [2]koios.Asset{djed, usdm}},
+	{"68a7a481d2221939af26d24ab146b7695cdb5cfb2b73b319a5449227", "96c2d95fc73740ef18abb95af68be279f80bb711eb69a527f3b1d713", nft("96402c6f5e7a04f16b4d6f500ab039ff5eac5d0226d4f88bf5523ce8", "5553444d2d695553442d534c50"), [2]koios.Asset{usdm, iusd}},
+	{"1cd639e0731532fb27252504801100c9cd0f31419c0c63c914301771", "f1d4865bce47591d67ec320e92eeb26b917389e65f8fb12bb9b38877", nft("a0d806e67be578911ca39260cff5eaa6eb06f9f4165ccd570282f505", "5553444d2d555344412d534c50"), [2]koios.Asset{usdm, usda}},
+	{"aae7c6c0a2d37ef5aa4ed1fca519949fd9f6588318839dc5d7c7b27f", "2aa1ae236856def55f77e6bb1aa5b43801ec0097f9e0a69fa24fc0ed", nft("739150a2612da82e16adc2a3a1f88b256202d8415df0c5b7a2ff93fb", "555344432d695553442d302e312d534c50"), [2]koios.Asset{usdc, iusd}},
 }
 
 // nft is a pool NFT from its policy and name.

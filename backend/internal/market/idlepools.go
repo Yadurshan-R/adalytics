@@ -15,7 +15,7 @@ import (
 // it, yet its funds are locked and Minswap's TVL counts them: a Danogo
 // position whose price band is away from the market, a quiet stable pool
 // (iUSD/USDM), a small ADA pool. DefiLlama values Cardano DEX TVL the same
-// way, from the pools as they are now (Koios credential_utxos).
+// way, from the pools as they are now (Koios credential_utxos, one script at a time).
 var idleScripts = func() []string {
 	list := make([]string, 0, len(otherScripts))
 	for cred := range otherScripts {
@@ -41,17 +41,29 @@ func (t *Tracker) readIdlePools(ctx context.Context) {
 	if t.now().Before(t.idleNext) {
 		return
 	}
-	utxos, err := t.client.CredentialUTxOs(ctx, idleScripts) // every pool script in one paged listing
-	if err != nil {
-		t.log.Printf("Idle pools: %v (trying again in %s)", err, idleRetry)
-		t.idleNext = t.now().Add(idleRetry)
-		return
+	// One listing per script: a request covering every script makes Koios
+	// sort thousands of outputs for each page and can pass its time limit,
+	// losing every DEX's listing at once. A script that fails waits for the
+	// next try without holding up the others.
+	tracked, states, failed := t.trackedAssets(), map[string][]poolState{}, 0
+	for _, cred := range idleScripts {
+		utxos, err := t.client.CredentialUTxOs(ctx, []string{cred})
+		if err != nil {
+			failed++
+			t.log.Printf("Idle pools of %s: %v (trying again in %s)", otherScripts[cred].dex, err, idleRetry)
+			continue
+		}
+		for key, sts := range idleStates(utxos, tracked) {
+			states[key] = append(states[key], sts...)
+		}
 	}
-	states := idleStates(utxos, t.trackedAssets())
 	t.mu.Lock()
 	t.mergeCross(states)
 	t.mu.Unlock()
 	t.idleNext = t.now().Add(idleEvery)
+	if failed > 0 {
+		t.idleNext = t.now().Add(idleRetry)
+	}
 }
 
 // idleStates reads each UTxO as a pool of the DEX its script belongs to

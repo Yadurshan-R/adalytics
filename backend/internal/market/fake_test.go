@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -35,6 +36,7 @@ type fake struct {
 	queries []string     // _after_block_height of each credential_txs call
 	pools   []koios.UTxO // what asset_utxos answers: the pools as they are now
 	idle    []koios.UTxO // what credential_utxos answers: every pool at a script now
+	badCred string       // a script whose credential_utxos listing Koios refuses
 	bodies  []int        // size of each asset_utxos request body
 }
 
@@ -113,10 +115,20 @@ func (f *fake) serve(w http.ResponseWriter, r *http.Request) {
 			pools = []koios.UTxO{}
 		}
 		json.NewEncoder(w).Encode(pools)
-	case "/credential_utxos":
-		idle := f.idle
-		if idle == nil {
-			idle = []koios.UTxO{}
+	case "/credential_utxos": // only the outputs at the scripts asked for, as Koios does
+		var req struct {
+			Scripts []string `json:"_payment_credentials"`
+		}
+		json.Unmarshal(body, &req)
+		if slices.Contains(req.Scripts, f.badCred) {
+			http.Error(w, "statement timeout", http.StatusBadRequest)
+			return
+		}
+		idle := []koios.UTxO{}
+		for _, u := range f.idle {
+			if slices.Contains(req.Scripts, u.PaymentCred) {
+				idle = append(idle, u)
+			}
 		}
 		json.NewEncoder(w).Encode(idle)
 	default:

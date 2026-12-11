@@ -44,8 +44,8 @@ func TestIdleDanogoPoolIsCounted(t *testing.T) {
 			asked++
 		}
 	}
-	if asked != 2 || len(tr.cross[key].history) != 1 {
-		t.Errorf("asked %d times (want 2), %d states (want 1)", asked, len(tr.cross[key].history))
+	if want := 2 * len(idleScripts); asked != want || len(tr.cross[key].history) != 1 { // one request per DEX script, twice
+		t.Errorf("asked %d times (want %d), %d states (want 1)", asked, want, len(tr.cross[key].history))
 	}
 }
 
@@ -85,5 +85,22 @@ func TestTransactionReplacesIdleListing(t *testing.T) {
 	}
 	if legs := cp.legs[1]; len(legs) != 1 || legs[0].token != 180 {
 		t.Errorf("SNEK legs %+v, want one buy of 180", legs)
+	}
+}
+
+// TestOneFailingListingKeepsTheOthers: Koios refuses the Minswap V1 listing;
+// the Danogo pool is still added, and the listing is asked again five
+// minutes later rather than in an hour.
+func TestOneFailingListingKeepsTheOthers(t *testing.T) {
+	out := danogoOutput(t, "idle", "1000", "506000000", "1000")
+	u := out.UTxO(koios.Tx{BlockHeight: 7, TxTimestamp: testNow.Add(-48 * time.Hour).Unix()})
+	u.PaymentCred = danogo.PoolCredential
+	tr := newTracker(t, &fake{t: t, idle: []koios.UTxO{u}, badCred: minswap.V1Credential})
+	tr.readIdlePools(context.Background())
+	if tr.cross["Danogo:"+danogo.PoolCredential+"5e5e"] == nil {
+		t.Error("the Danogo pool was lost with the failing Minswap V1 listing")
+	}
+	if want := testNow.Add(idleRetry); !tr.idleNext.Equal(want) {
+		t.Errorf("next listing at %v, want %v (the retry)", tr.idleNext, want)
 	}
 }
